@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "api-sentinel"
+version = "0.1.0"
+description = "Week 11 LLM intake prototype for API Sentinel"
+requires-python = ">=3.12"
+dependencies = ["httpx==0.28.1", "pydantic==2.14.3", "python-dotenv==1.2.4"]
+
+[project.scripts]
+api-sentinel = "api_sentinel.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

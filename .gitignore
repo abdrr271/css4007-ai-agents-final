@@ -13,3 +13,6 @@ Thumbs.db
 .private/
 *.pem
 *.key
+*.egg-info/
+build/
+dist/

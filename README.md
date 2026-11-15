@@ -1,3 +1,13 @@
+# API Sentinel
+
+Week 11 prototype: a Python CLI sends one assessment goal to an LLM through
+OpenRouter and validates a structured preliminary response. It does not scan APIs
+or confirm vulnerabilities yet. See [setup and usage](docs/setup.md) and
+[Week 11 progress](reports/week-11.md).
+
+The course's JavaScript files below remain instructor scaffolding; the application
+entry point is `python -m api_sentinel`, implemented in `src/api_sentinel/`.
+
 # AI Agents — Final Project
 
 **CSS 4007 — Artificial Intelligence · Individual project · Your choice of topic**
