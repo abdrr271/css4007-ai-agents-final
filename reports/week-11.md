@@ -4,6 +4,12 @@ Reporting window: 9–15 November 2026. Prepared on 15 November 2026.
 
 Status: implementation and offline verification complete; successful live LLM inference remains unverified pending local credential setup. This is not a claim that every Week 11 acceptance criterion is complete.
 
+Follow-up, 17 November 2026 (Week 12): a real OpenRouter request using
+`google/gemini-3.5-flash-lite` succeeded and passed local schema validation. The
+recorded response is in `evidence/week-12-live-intake.json`. This closes the pending
+live check on its actual execution date; the original Week 11 results below are
+preserved as recorded.
+
 ## Completed Work
 
 - Created a Python 3.12 virtual environment, installable package, CLI entry point, and pinned application/test dependencies.

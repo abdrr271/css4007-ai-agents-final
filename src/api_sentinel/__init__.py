@@ -1,1 +1,1 @@
-"""API Sentinel: an LLM intake prototype, not yet a security scanner."""
+"""API Sentinel: LLM intake and deterministic local API security checks."""

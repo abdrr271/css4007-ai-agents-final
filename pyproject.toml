@@ -4,16 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "api-sentinel"
-version = "0.1.0"
-description = "Week 11 LLM intake prototype for API Sentinel"
+version = "0.2.0"
+description = "API Sentinel: LLM intake and local API security core"
 requires-python = ">=3.12"
-dependencies = ["httpx==0.28.1", "pydantic==2.14.3", "python-dotenv==1.2.4"]
+dependencies = ["httpx==0.28.1", "pydantic==2.14.3", "python-dotenv==1.2.4",
+                "fastapi==0.163.1", "uvicorn==0.54.0", "PyYAML==6.0.3",
+                "openapi-spec-validator==0.9.0"]
 
 [project.scripts]
 api-sentinel = "api_sentinel.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+api_sentinel = ["data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

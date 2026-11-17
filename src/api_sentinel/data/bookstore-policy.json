@@ -1,0 +1,11 @@
+{
+  "policy_id": "bookstore-v1",
+  "rules": {
+    "list_books": {"path": "/api/books", "access": "public"},
+    "get_book": {"path": "/api/books/{book_id}", "access": "public"},
+    "get_order": {"path": "/api/orders/{order_id}", "access": "owner"},
+    "get_profile": {"path": "/api/profile", "access": "authenticated", "forbidden_fields": ["internal_note"]},
+    "admin_stats": {"path": "/api/admin/stats", "access": "admin"}
+  },
+  "order_owners": {"101": "user_a", "202": "user_b"}
+}

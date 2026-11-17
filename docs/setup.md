@@ -1,6 +1,9 @@
-# API Sentinel — Week 11 setup
+# API Sentinel — installation and LLM intake
 
 ## Scope
+
+For the Week 12 local API, OpenAPI inventory, and deterministic checks, see
+[the Bookstore walkthrough](week-12.md). This page describes the LLM intake command.
 
 This prototype takes a goal and returns a validated JSON intake response containing
 a summary, proposed checks, missing information, limitations, and the fixed status
@@ -76,9 +79,9 @@ code without network access or charges. They are not evidence of successful live
 inference. The Node tests are inherited starter tests and do not count toward the
 application's final required tests. CI runs both suites without API keys.
 
-To finish the live smoke test, run the command above with a valid local key, review
+To repeat the live smoke test, run the command above with a valid local key, review
 the suggested checks, verify `assessment_status` is `not_performed`, and record
-the model identifier and observed outcome in `reports/week-11.md`. A successful
+the model identifier and observed outcome in the current week's report. A successful
 intake is not proof that API vulnerabilities were detected.
 
 ## Implementation guide
@@ -91,8 +94,8 @@ intake is not proof that API vulnerabilities were detected.
 The flow is: goal → input validation → system/user messages + schema → OpenRouter
 → HTTP/envelope checks → Pydantic validation → JSON output.
 
-Week 12 will add the local Bookstore fixture, access policy, and OpenAPI parsing.
-Tool registration and autonomous execution remain later milestones.
+The Week 12 core includes the local Bookstore fixture, access policy, and OpenAPI
+parsing. Tool registration and autonomous execution remain later milestones.
 
 ## References and AI assistance
 

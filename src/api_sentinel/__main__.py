@@ -8,13 +8,46 @@ from .client import SentinelError, request_intake
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="API Sentinel: preliminary LLM intake; no API scan.")
-    parser.add_argument("goal", help="Assessment goal; do not include secrets or real private data.")
-    args = parser.parse_args()
+    parser = argparse.ArgumentParser(description="API Sentinel: LLM intake and local Bookstore core demo.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    intake = commands.add_parser("intake", help="Send a preliminary goal to the LLM.")
+    intake.add_argument("goal", help="Use synthetic data, without secrets.")
+    inspect = commands.add_parser("inspect", help="Validate and inventory a local OpenAPI file.")
+    inspect.add_argument("file", type=Path)
+    demo = commands.add_parser("demo", help="Run fixed checks in process against the bundled fixture.")
+    demo.add_argument("--mode", choices=["corrected", "vulnerable"], default="corrected")
+    serve = commands.add_parser("serve", help="Start the synthetic Bookstore on loopback only.")
+    serve.add_argument("--mode", choices=["corrected", "vulnerable"], default="corrected")
+    serve.add_argument("--port", type=int, default=8000)
+    export = commands.add_parser("export-openapi", help="Print the fixture OpenAPI document.")
+    argv = sys.argv[1:]
+    # Preserve the Week 11 positional goal command.
+    if argv and not argv[0].startswith("-") and argv[0] not in commands.choices:
+        argv = ["intake", *argv]
+    args = parser.parse_args(argv)
     # Read only the explicitly chosen working directory, not arbitrary parent .env files.
     load_dotenv(Path.cwd() / ".env", override=False)
     try:
-        result = request_intake(args.goal)
+        if args.command == "intake":
+            result = request_intake(args.goal)
+        elif args.command == "inspect":
+            from .openapi import parse_openapi
+            result = parse_openapi(args.file)
+        elif args.command == "demo":
+            from .core import run_demo
+            result = run_demo(args.mode)
+        elif args.command == "serve":
+            import uvicorn
+            from .bookstore import create_app
+            if not 1024 <= args.port <= 65535:
+                raise SentinelError("Choose a port between 1024 and 65535.")
+            uvicorn.run(create_app(args.mode), host="127.0.0.1", port=args.port, access_log=False)
+            return 0
+        else:
+            import json
+            from .bookstore import create_app
+            print(json.dumps(create_app().openapi(), indent=2))
+            return 0
     except SentinelError as exc:
         print(f"API Sentinel: {exc}", file=sys.stderr)
         return 1

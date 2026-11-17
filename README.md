@@ -1,9 +1,12 @@
 # API Sentinel
 
-Week 11 prototype: a Python CLI sends one assessment goal to an LLM through
-OpenRouter and validates a structured preliminary response. It does not scan APIs
-or confirm vulnerabilities yet. See [setup and usage](docs/setup.md) and
-[Week 11 progress](reports/week-11.md).
+Week 12: API Sentinel can inventory a local OpenAPI document and check a synthetic
+Bookstore API against its access policy. The demo compares corrected and deliberately
+vulnerable modes with recorded request/response evidence. LLM intake through
+OpenRouter is also available; autonomous tool selection is scheduled for Week 13.
+
+See [installation and LLM setup](docs/setup.md), [Bookstore demo](docs/week-12.md),
+and [Week 12 progress](reports/week-12.md).
 
 The course's JavaScript files below remain instructor scaffolding; the application
 entry point is `python -m api_sentinel`, implemented in `src/api_sentinel/`.
