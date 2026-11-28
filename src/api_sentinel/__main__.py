@@ -12,6 +12,11 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     intake = commands.add_parser("intake", help="Send a preliminary goal to the LLM.")
     intake.add_argument("goal", help="Use synthetic data, without secrets.")
+    agent = commands.add_parser("agent", help="Let the LLM choose tools for the bundled Bookstore.")
+    agent.add_argument("goal", help="Use synthetic data, without secrets.")
+    agent.add_argument("--mode", choices=["corrected", "vulnerable"], default="corrected")
+    agent.add_argument("--max-turns", type=int, default=10)
+    agent.add_argument("--max-tool-calls", type=int, default=20)
     inspect = commands.add_parser("inspect", help="Validate and inventory a local OpenAPI file.")
     inspect.add_argument("file", type=Path)
     demo = commands.add_parser("demo", help="Run fixed checks in process against the bundled fixture.")
@@ -30,6 +35,10 @@ def main() -> int:
     try:
         if args.command == "intake":
             result = request_intake(args.goal)
+        elif args.command == "agent":
+            from .agent import run_agent
+            result = run_agent(args.goal, args.mode, max_turns=args.max_turns,
+                               max_tool_calls=args.max_tool_calls)
         elif args.command == "inspect":
             from .openapi import parse_openapi
             result = parse_openapi(args.file)
@@ -52,6 +61,8 @@ def main() -> int:
         print(f"API Sentinel: {exc}", file=sys.stderr)
         return 1
     print(result.model_dump_json(indent=2))
+    if args.command == "agent" and result.stop_reason != "model_finished":
+        return 1
     return 0
 
 

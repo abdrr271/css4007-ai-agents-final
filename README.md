@@ -1,12 +1,12 @@
 # API Sentinel
 
-Week 12: API Sentinel can inventory a local OpenAPI document and check a synthetic
-Bookstore API against its access policy. The demo compares corrected and deliberately
-vulnerable modes with recorded request/response evidence. LLM intake through
-OpenRouter is also available; autonomous tool selection is scheduled for Week 13.
+Week 13: the LLM can now select four registered tools to inspect the synthetic
+Bookstore, execute individual approved requests, evaluate evidence, and build a
+report. Application code validates arguments and restricts actions to the bundled
+fixture. A bounded loop returns actual tool results to the model and records a trace.
 
 See [installation and LLM setup](docs/setup.md), [Bookstore demo](docs/week-12.md),
-and [Week 12 progress](reports/week-12.md).
+[LLM tool workflow](docs/week-13.md), and [Week 13 progress](reports/week-13.md).
 
 The course's JavaScript files below remain instructor scaffolding; the application
 entry point is `python -m api_sentinel`, implemented in `src/api_sentinel/`.

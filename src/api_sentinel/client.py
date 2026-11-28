@@ -63,6 +63,24 @@ def request_intake(goal: str, *, api_key: str | None = None,
             "schema": IntakeResponse.model_json_schema(),
         }},
     }
+    response = _post_completion(payload, key, transport)
+    try:
+        body = response.json()
+        if "error" in body:
+            raise ValueError("Provider error envelope")
+        choice = body["choices"][0]
+        if choice["finish_reason"] != "stop":
+            raise ValueError("Incomplete response")
+        content = choice["message"]["content"]
+        if not isinstance(content, str) or len(content) > 20000:
+            raise ValueError("Invalid content")
+        return IntakeResponse.model_validate_json(content)
+    except (ValueError, KeyError, IndexError, TypeError, ValidationError):
+        raise SentinelError("Model returned an incomplete or invalid structured response.") from None
+
+
+def _post_completion(payload, key, transport=None):
+    """Shared transport; errors never expose credentials or provider payloads."""
     try:
         with httpx.Client(transport=transport, timeout=30, follow_redirects=False) as client:
             response = client.post(ENDPOINT, headers={"Authorization": f"Bearer {key}"}, json=payload)
@@ -80,16 +98,53 @@ def request_intake(goal: str, *, api_key: str | None = None,
             429: "Rate limit reached; try again later.",
         }.get(response.status_code, "Provider request failed; try again later.")
         raise SentinelError(f"OpenRouter HTTP {response.status_code}. {hint}")
+    return response
+
+
+def request_tool_turn(messages: list[dict], tools: list[dict], *, transport=None) -> dict:
+    key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    if not key:
+        raise SentinelError("Set OPENROUTER_API_KEY in your local .env file.")
+    if any(ord(char) < 33 or ord(char) > 126 for char in key):
+        raise SentinelError("OPENROUTER_API_KEY has invalid characters.")
+    model = os.getenv("LLM_MODEL", DEFAULT_MODEL)
+    if not re.fullmatch(r"[a-zA-Z0-9_.:-]+/[a-zA-Z0-9_.:-]+", model):
+        raise SentinelError("LLM_MODEL must be a provider/model identifier.")
+    response = _post_completion({
+        "model": model, "messages": messages, "tools": tools,
+        "tool_choice": "auto", "max_tokens": 2000,
+        "provider": {"require_parameters": True},
+    }, key, transport)
     try:
         body = response.json()
-        if "error" in body:
-            raise ValueError("Provider error envelope")
         choice = body["choices"][0]
-        if choice["finish_reason"] != "stop":
-            raise ValueError("Incomplete response")
-        content = choice["message"]["content"]
-        if not isinstance(content, str) or len(content) > 20000:
-            raise ValueError("Invalid content")
-        return IntakeResponse.model_validate_json(content)
-    except (ValueError, KeyError, IndexError, TypeError, ValidationError):
-        raise SentinelError("Model returned an incomplete or invalid structured response.") from None
+        message = choice["message"]
+        if not isinstance(message, dict):
+            raise ValueError()
+        calls = message.get("tool_calls") or []
+        if choice["finish_reason"] not in {"stop", "tool_calls"} or message["role"] != "assistant":
+            raise ValueError()
+        if not isinstance(calls, list) or len(calls) > 20:
+            raise ValueError()
+        if choice["finish_reason"] == "tool_calls" and not calls:
+            raise ValueError()
+        ids = set()
+        for call in calls:
+            if (call["type"] != "function" or not isinstance(call["id"], str)
+                    or not call["id"] or len(call["id"]) > 200 or call["id"] in ids
+                    or not isinstance(call["function"]["name"], str)
+                    or not isinstance(call["function"]["arguments"], str)
+                    or len(call["function"]["arguments"]) > 4000):
+                raise ValueError()
+            ids.add(call["id"])
+        content = message.get("content")
+        if content is not None and (not isinstance(content, str) or len(content) > 20000):
+            raise ValueError()
+        if not calls and not (content and content.strip()):
+            raise ValueError()
+        # Opaque provider reasoning metadata is replayed only in memory when required
+        # for tool-call signatures. It is never included in the execution trace.
+        return {k: v for k, v in message.items() if k in {
+            "role", "content", "tool_calls", "reasoning_details"}}
+    except (ValueError, KeyError, IndexError, TypeError):
+        raise SentinelError("Model returned an invalid tool-calling response.") from None

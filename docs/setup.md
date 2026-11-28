@@ -4,6 +4,7 @@
 
 For the Week 12 local API, OpenAPI inventory, and deterministic checks, see
 [the Bookstore walkthrough](week-12.md). This page describes the LLM intake command.
+For model-selected tools, use the [Week 13 agent command](week-13.md).
 
 This prototype takes a goal and returns a validated JSON intake response containing
 a summary, proposed checks, missing information, limitations, and the fixed status
@@ -95,7 +96,8 @@ The flow is: goal → input validation → system/user messages + schema → Ope
 → HTTP/envelope checks → Pydantic validation → JSON output.
 
 The Week 12 core includes the local Bookstore fixture, access policy, and OpenAPI
-parsing. Tool registration and autonomous execution remain later milestones.
+parsing. Week 13 adds tool registration and a bounded tool-calling loop. Explicit
+planning and durable execution state are scheduled for Week 14.
 
 ## References and AI assistance
 
