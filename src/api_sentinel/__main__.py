@@ -17,6 +17,12 @@ def main() -> int:
     agent.add_argument("--mode", choices=["corrected", "vulnerable"], default="corrected")
     agent.add_argument("--max-turns", type=int, default=10)
     agent.add_argument("--max-tool-calls", type=int, default=20)
+    workflow = commands.add_parser("workflow", help="Execute an explicit plan and save state checkpoints.")
+    workflow.add_argument("goal")
+    workflow.add_argument("--mode", choices=["corrected", "vulnerable"], default="corrected")
+    workflow.add_argument("--max-turns", type=int, default=18)
+    workflow.add_argument("--max-tool-calls", type=int, default=24)
+    workflow.add_argument("--state-dir", type=Path, default=Path(".private/runs"))
     inspect = commands.add_parser("inspect", help="Validate and inventory a local OpenAPI file.")
     inspect.add_argument("file", type=Path)
     demo = commands.add_parser("demo", help="Run fixed checks in process against the bundled fixture.")
@@ -35,10 +41,12 @@ def main() -> int:
     try:
         if args.command == "intake":
             result = request_intake(args.goal)
-        elif args.command == "agent":
+        elif args.command in {"agent", "workflow"}:
             from .agent import run_agent
             result = run_agent(args.goal, args.mode, max_turns=args.max_turns,
-                               max_tool_calls=args.max_tool_calls)
+                               max_tool_calls=args.max_tool_calls,
+                               planning=args.command == "workflow",
+                               state_dir=getattr(args, "state_dir", None))
         elif args.command == "inspect":
             from .openapi import parse_openapi
             result = parse_openapi(args.file)
@@ -62,6 +70,8 @@ def main() -> int:
         return 1
     print(result.model_dump_json(indent=2))
     if args.command == "agent" and result.stop_reason != "model_finished":
+        return 1
+    if args.command == "workflow" and result.execution_status not in {"completed", "answered"}:
         return 1
     return 0
 

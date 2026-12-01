@@ -1,12 +1,14 @@
 # API Sentinel
 
-Week 13: the LLM can now select four registered tools to inspect the synthetic
-Bookstore, execute individual approved requests, evaluate evidence, and build a
-report. Application code validates arguments and restricts actions to the bundled
-fixture. A bounded loop returns actual tool results to the model and records a trace.
+Week 14: the planned workflow selects checks, records an explicit plan, and can
+add follow-up checks based on observed results. Execution state is saved after
+each action. Completion requires evaluated planned checks and a current report;
+unfinished or inconclusive work is labelled partial. All testing stays within
+the bundled synthetic Bookstore.
 
 See [installation and LLM setup](docs/setup.md), [Bookstore demo](docs/week-12.md),
-[LLM tool workflow](docs/week-13.md), and [Week 13 progress](reports/week-13.md).
+[LLM tools](docs/week-13.md), [planning and saved state](docs/week-14.md),
+[Week 14 progress](reports/week-14.md), and [research paper selection](reports/paper-selection.md).
 
 The course's JavaScript files below remain instructor scaffolding; the application
 entry point is `python -m api_sentinel`, implemented in `src/api_sentinel/`.

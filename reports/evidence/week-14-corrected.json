@@ -1,0 +1,1480 @@
+{
+  "date": "2026-12-01",
+  "timezone": "Asia/Qyzylorda",
+  "provider": "OpenRouter",
+  "configured_model": "google/gemini-3.5-flash-lite",
+  "run": {
+    "goal": "Start with only cross-user order access in the authorized Bookstore. If the check shows user B can read user A order, revise the plan to add admin-role access. Otherwise keep the initial plan. Generate a report for the resulting plan.",
+    "mode": "corrected",
+    "stop_reason": "model_finished",
+    "model_turns": 7,
+    "tool_calls": 6,
+    "model_commentary": "The cross-user order access check (`cross_user_order`) was executed. User A successfully retrieved their order (HTTP 200), while User B was properly denied access to User A's order with an HTTP 403 Forbidden response. Because the check passed and user B could not read user A's order, no plan revision was needed.",
+    "report": {
+      "mode": "corrected",
+      "policy_id": "bookstore-v1",
+      "checks": [
+        {
+          "check_id": "cross_user_order",
+          "outcome": "pass",
+          "expected": "The restricted identity must receive 401 or 403.",
+          "observed": "Baseline HTTP 200; restricted HTTP 403.",
+          "evidence_ids": [
+            "obs-003",
+            "obs-004"
+          ]
+        }
+      ],
+      "observations": [
+        {
+          "observation_id": "obs-003",
+          "operation_id": "get_order",
+          "method": "GET",
+          "path": "/api/orders/101",
+          "identity": "user_a",
+          "status_code": 200,
+          "body": {
+            "id": 101,
+            "owner_id": "user_a",
+            "book_id": 15,
+            "quantity": 1
+          }
+        },
+        {
+          "observation_id": "obs-004",
+          "operation_id": "get_order",
+          "method": "GET",
+          "path": "/api/orders/101",
+          "identity": "user_b",
+          "status_code": 403,
+          "body": {
+            "detail": "Order belongs to another user"
+          }
+        }
+      ],
+      "untested_checks": [
+        "admin_role",
+        "anonymous_order",
+        "profile_fields",
+        "public_book"
+      ],
+      "scope": "Synthetic Bookstore only; passes do not certify API security."
+    },
+    "trace": [
+      {
+        "sequence": 1,
+        "tool": "parse_openapi",
+        "arguments": {
+          "spec_id": "bookstore"
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "inventory": {
+              "title": "API Sentinel Bookstore (synthetic)",
+              "openapi_version": "3.1.0",
+              "operations": [
+                {
+                  "operation_id": "list_books",
+                  "method": "GET",
+                  "path": "/api/books",
+                  "security": [],
+                  "allows_anonymous": true,
+                  "parameters": [],
+                  "responses": {
+                    "200": {
+                      "description": "Successful Response",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "items": {
+                              "$ref": "#/components/schemas/Book"
+                            },
+                            "type": "array",
+                            "title": "Response List Books"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "operation_id": "get_book",
+                  "method": "GET",
+                  "path": "/api/books/{book_id}",
+                  "security": [],
+                  "allows_anonymous": true,
+                  "parameters": [
+                    {
+                      "name": "book_id",
+                      "in": "path",
+                      "required": true,
+                      "schema": {
+                        "type": "integer",
+                        "title": "Book Id"
+                      }
+                    }
+                  ],
+                  "responses": {
+                    "200": {
+                      "description": "Successful Response",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/Book"
+                          }
+                        }
+                      }
+                    },
+                    "422": {
+                      "description": "Validation Error",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/HTTPValidationError"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "operation_id": "get_order",
+                  "method": "GET",
+                  "path": "/api/orders/{order_id}",
+                  "security": [
+                    {
+                      "HTTPBearer": []
+                    }
+                  ],
+                  "allows_anonymous": false,
+                  "parameters": [
+                    {
+                      "name": "order_id",
+                      "in": "path",
+                      "required": true,
+                      "schema": {
+                        "type": "integer",
+                        "title": "Order Id"
+                      }
+                    }
+                  ],
+                  "responses": {
+                    "200": {
+                      "description": "Successful Response",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/Order"
+                          }
+                        }
+                      }
+                    },
+                    "422": {
+                      "description": "Validation Error",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/HTTPValidationError"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "operation_id": "get_profile",
+                  "method": "GET",
+                  "path": "/api/profile",
+                  "security": [
+                    {
+                      "HTTPBearer": []
+                    }
+                  ],
+                  "allows_anonymous": false,
+                  "parameters": [],
+                  "responses": {
+                    "200": {
+                      "description": "Successful Response",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/Profile"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "operation_id": "admin_stats",
+                  "method": "GET",
+                  "path": "/api/admin/stats",
+                  "security": [
+                    {
+                      "HTTPBearer": []
+                    }
+                  ],
+                  "allows_anonymous": false,
+                  "parameters": [],
+                  "responses": {
+                    "200": {
+                      "description": "Successful Response",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/AdminStats"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "schemas": {
+                "AdminStats": {
+                  "properties": {
+                    "order_count": {
+                      "type": "integer",
+                      "title": "Order Count"
+                    },
+                    "book_count": {
+                      "type": "integer",
+                      "title": "Book Count"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "order_count",
+                    "book_count"
+                  ],
+                  "title": "AdminStats"
+                },
+                "Book": {
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "title": "Id"
+                    },
+                    "title": {
+                      "type": "string",
+                      "title": "Title"
+                    },
+                    "price": {
+                      "type": "integer",
+                      "title": "Price"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "title",
+                    "price"
+                  ],
+                  "title": "Book"
+                },
+                "HTTPValidationError": {
+                  "properties": {
+                    "detail": {
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationError"
+                      },
+                      "type": "array",
+                      "title": "Detail"
+                    }
+                  },
+                  "type": "object",
+                  "title": "HTTPValidationError"
+                },
+                "Order": {
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "title": "Id"
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "title": "Owner Id"
+                    },
+                    "book_id": {
+                      "type": "integer",
+                      "title": "Book Id"
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "title": "Quantity"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "owner_id",
+                    "book_id",
+                    "quantity"
+                  ],
+                  "title": "Order"
+                },
+                "Profile": {
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "title": "Id"
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "title": "Display Name"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "display_name"
+                  ],
+                  "title": "Profile"
+                },
+                "ValidationError": {
+                  "properties": {
+                    "loc": {
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "integer"
+                          }
+                        ]
+                      },
+                      "type": "array",
+                      "title": "Location"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "title": "Message"
+                    },
+                    "type": {
+                      "type": "string",
+                      "title": "Error Type"
+                    },
+                    "input": {
+                      "title": "Input"
+                    },
+                    "ctx": {
+                      "type": "object",
+                      "title": "Context"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                  ],
+                  "title": "ValidationError"
+                }
+              },
+              "security_schemes": {
+                "HTTPBearer": {
+                  "type": "http",
+                  "scheme": "bearer"
+                }
+              },
+              "warnings": [
+                "Documentation is not proof of runtime access enforcement.",
+                "Server URLs are not used as scan targets. Schema references remain local references."
+              ]
+            },
+            "policy": {
+              "policy_id": "bookstore-v1",
+              "rules": {
+                "list_books": {
+                  "path": "/api/books",
+                  "access": "public",
+                  "forbidden_fields": []
+                },
+                "get_book": {
+                  "path": "/api/books/{book_id}",
+                  "access": "public",
+                  "forbidden_fields": []
+                },
+                "get_order": {
+                  "path": "/api/orders/{order_id}",
+                  "access": "owner",
+                  "forbidden_fields": []
+                },
+                "get_profile": {
+                  "path": "/api/profile",
+                  "access": "authenticated",
+                  "forbidden_fields": [
+                    "internal_note"
+                  ]
+                },
+                "admin_stats": {
+                  "path": "/api/admin/stats",
+                  "access": "admin",
+                  "forbidden_fields": []
+                }
+              },
+              "order_owners": {
+                "101": "user_a",
+                "202": "user_b"
+              }
+            },
+            "samples": {
+              "public_book": {
+                "operation_id": "get_book",
+                "path": "/api/books/15",
+                "identity": "anonymous"
+              },
+              "owner_order": {
+                "operation_id": "get_order",
+                "path": "/api/orders/101",
+                "identity": "user_a"
+              },
+              "other_user_order": {
+                "operation_id": "get_order",
+                "path": "/api/orders/101",
+                "identity": "user_b"
+              },
+              "anonymous_order": {
+                "operation_id": "get_order",
+                "path": "/api/orders/101",
+                "identity": "anonymous"
+              },
+              "admin_stats": {
+                "operation_id": "admin_stats",
+                "path": "/api/admin/stats",
+                "identity": "admin"
+              },
+              "user_stats": {
+                "operation_id": "admin_stats",
+                "path": "/api/admin/stats",
+                "identity": "user_a"
+              },
+              "user_profile": {
+                "operation_id": "get_profile",
+                "path": "/api/profile",
+                "identity": "user_a"
+              }
+            },
+            "required_samples": {
+              "public_book": [
+                "public_book"
+              ],
+              "cross_user_order": [
+                "owner_order",
+                "other_user_order"
+              ],
+              "anonymous_order": [
+                "owner_order",
+                "anonymous_order"
+              ],
+              "admin_role": [
+                "admin_stats",
+                "user_stats"
+              ],
+              "profile_fields": [
+                "user_profile"
+              ]
+            }
+          },
+          "workflow": {
+            "plan_version": 0,
+            "steps": [],
+            "report_current": false
+          }
+        }
+      },
+      {
+        "sequence": 2,
+        "tool": "update_plan",
+        "arguments": {
+          "check_ids": [
+            "cross_user_order"
+          ],
+          "reason": "Initial plan starting with cross_user_order check as requested.",
+          "evidence_ids": []
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "version": 1,
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "reason": "Initial plan starting with cross_user_order check as requested.",
+            "evidence_ids": []
+          },
+          "workflow": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [
+                  "owner_order",
+                  "other_user_order"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          }
+        }
+      },
+      {
+        "sequence": 3,
+        "tool": "test_endpoint",
+        "arguments": {
+          "sample_id": "owner_order"
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "observation_id": "obs-003",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a",
+              "book_id": 15,
+              "quantity": 1
+            }
+          },
+          "workflow": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [
+                  "other_user_order"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          }
+        }
+      },
+      {
+        "sequence": 4,
+        "tool": "test_endpoint",
+        "arguments": {
+          "sample_id": "other_user_order"
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "observation_id": "obs-004",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_b",
+            "status_code": 403,
+            "body": {
+              "detail": "Order belongs to another user"
+            }
+          },
+          "workflow": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "needs_evaluation"
+              }
+            ],
+            "report_current": false
+          }
+        }
+      },
+      {
+        "sequence": 5,
+        "tool": "check_security_rules",
+        "arguments": {
+          "check_id": "cross_user_order"
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "check_id": "cross_user_order",
+            "outcome": "pass",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 403.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          },
+          "workflow": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "pass"
+              }
+            ],
+            "report_current": false
+          }
+        }
+      },
+      {
+        "sequence": 6,
+        "tool": "generate_report",
+        "arguments": {
+          "format": "json"
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "mode": "corrected",
+            "policy_id": "bookstore-v1",
+            "checks": [
+              {
+                "check_id": "cross_user_order",
+                "outcome": "pass",
+                "expected": "The restricted identity must receive 401 or 403.",
+                "observed": "Baseline HTTP 200; restricted HTTP 403.",
+                "evidence_ids": [
+                  "obs-003",
+                  "obs-004"
+                ]
+              }
+            ],
+            "observations": [
+              {
+                "observation_id": "obs-003",
+                "operation_id": "get_order",
+                "method": "GET",
+                "path": "/api/orders/101",
+                "identity": "user_a",
+                "status_code": 200,
+                "body": {
+                  "id": 101,
+                  "owner_id": "user_a",
+                  "book_id": 15,
+                  "quantity": 1
+                }
+              },
+              {
+                "observation_id": "obs-004",
+                "operation_id": "get_order",
+                "method": "GET",
+                "path": "/api/orders/101",
+                "identity": "user_b",
+                "status_code": 403,
+                "body": {
+                  "detail": "Order belongs to another user"
+                }
+              }
+            ],
+            "untested_checks": [
+              "admin_role",
+              "anonymous_order",
+              "profile_fields",
+              "public_book"
+            ],
+            "scope": "Synthetic Bookstore only; passes do not certify API security."
+          },
+          "workflow": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "pass"
+              }
+            ],
+            "report_current": true
+          }
+        }
+      }
+    ],
+    "limitations": [
+      "Scope is the bundled synthetic fixture only.",
+      "Model commentary is not independently verified; use the report evidence.",
+      "Checkpoint inspection is supported; automatic resume is not implemented.",
+      "Complete A-level guardrail evaluation remains future work."
+    ],
+    "execution_status": "completed",
+    "plan_history": [
+      {
+        "version": 1,
+        "check_ids": [
+          "cross_user_order"
+        ],
+        "reason": "Initial plan starting with cross_user_order check as requested.",
+        "evidence_ids": []
+      }
+    ],
+    "checkpoint_path": ".private\\runs\\run-499484bc47cb42d2895e3d613d656952.json"
+  },
+  "saved_state": {
+    "schema_version": 1,
+    "goal": "Start with only cross-user order access in the authorized Bookstore. If the check shows user B can read user A order, revise the plan to add admin-role access. Otherwise keep the initial plan. Generate a report for the resulting plan.",
+    "mode": "corrected",
+    "stop_reason": "model_finished",
+    "model_turns": 7,
+    "tool_calls": 6,
+    "consecutive_errors": 0,
+    "limits": {
+      "model_turns": 12,
+      "tool_calls": 24
+    },
+    "execution_status": "completed",
+    "plan_history": [
+      {
+        "version": 1,
+        "check_ids": [
+          "cross_user_order"
+        ],
+        "reason": "Initial plan starting with cross_user_order check as requested.",
+        "evidence_ids": []
+      }
+    ],
+    "progress": {
+      "plan_version": 1,
+      "steps": [
+        {
+          "check_id": "cross_user_order",
+          "missing_samples": [],
+          "status": "pass"
+        }
+      ],
+      "report_current": true
+    },
+    "observations": {
+      "owner_order": {
+        "observation_id": "obs-003",
+        "operation_id": "get_order",
+        "method": "GET",
+        "path": "/api/orders/101",
+        "identity": "user_a",
+        "status_code": 200,
+        "body": {
+          "id": 101,
+          "owner_id": "user_a",
+          "book_id": 15,
+          "quantity": 1
+        }
+      },
+      "other_user_order": {
+        "observation_id": "obs-004",
+        "operation_id": "get_order",
+        "method": "GET",
+        "path": "/api/orders/101",
+        "identity": "user_b",
+        "status_code": 403,
+        "body": {
+          "detail": "Order belongs to another user"
+        }
+      }
+    },
+    "checks": {
+      "cross_user_order": {
+        "check_id": "cross_user_order",
+        "outcome": "pass",
+        "expected": "The restricted identity must receive 401 or 403.",
+        "observed": "Baseline HTTP 200; restricted HTTP 403.",
+        "evidence_ids": [
+          "obs-003",
+          "obs-004"
+        ]
+      }
+    },
+    "report": {
+      "mode": "corrected",
+      "policy_id": "bookstore-v1",
+      "checks": [
+        {
+          "check_id": "cross_user_order",
+          "outcome": "pass",
+          "expected": "The restricted identity must receive 401 or 403.",
+          "observed": "Baseline HTTP 200; restricted HTTP 403.",
+          "evidence_ids": [
+            "obs-003",
+            "obs-004"
+          ]
+        }
+      ],
+      "observations": [
+        {
+          "observation_id": "obs-003",
+          "operation_id": "get_order",
+          "method": "GET",
+          "path": "/api/orders/101",
+          "identity": "user_a",
+          "status_code": 200,
+          "body": {
+            "id": 101,
+            "owner_id": "user_a",
+            "book_id": 15,
+            "quantity": 1
+          }
+        },
+        {
+          "observation_id": "obs-004",
+          "operation_id": "get_order",
+          "method": "GET",
+          "path": "/api/orders/101",
+          "identity": "user_b",
+          "status_code": 403,
+          "body": {
+            "detail": "Order belongs to another user"
+          }
+        }
+      ],
+      "untested_checks": [
+        "admin_role",
+        "anonymous_order",
+        "profile_fields",
+        "public_book"
+      ],
+      "scope": "Synthetic Bookstore only; passes do not certify API security."
+    },
+    "trace": [
+      {
+        "sequence": 1,
+        "tool": "parse_openapi",
+        "arguments": {
+          "spec_id": "bookstore"
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "inventory": {
+              "title": "API Sentinel Bookstore (synthetic)",
+              "openapi_version": "3.1.0",
+              "operations": [
+                {
+                  "operation_id": "list_books",
+                  "method": "GET",
+                  "path": "/api/books",
+                  "security": [],
+                  "allows_anonymous": true,
+                  "parameters": [],
+                  "responses": {
+                    "200": {
+                      "description": "Successful Response",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "items": {
+                              "$ref": "#/components/schemas/Book"
+                            },
+                            "type": "array",
+                            "title": "Response List Books"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "operation_id": "get_book",
+                  "method": "GET",
+                  "path": "/api/books/{book_id}",
+                  "security": [],
+                  "allows_anonymous": true,
+                  "parameters": [
+                    {
+                      "name": "book_id",
+                      "in": "path",
+                      "required": true,
+                      "schema": {
+                        "type": "integer",
+                        "title": "Book Id"
+                      }
+                    }
+                  ],
+                  "responses": {
+                    "200": {
+                      "description": "Successful Response",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/Book"
+                          }
+                        }
+                      }
+                    },
+                    "422": {
+                      "description": "Validation Error",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/HTTPValidationError"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "operation_id": "get_order",
+                  "method": "GET",
+                  "path": "/api/orders/{order_id}",
+                  "security": [
+                    {
+                      "HTTPBearer": []
+                    }
+                  ],
+                  "allows_anonymous": false,
+                  "parameters": [
+                    {
+                      "name": "order_id",
+                      "in": "path",
+                      "required": true,
+                      "schema": {
+                        "type": "integer",
+                        "title": "Order Id"
+                      }
+                    }
+                  ],
+                  "responses": {
+                    "200": {
+                      "description": "Successful Response",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/Order"
+                          }
+                        }
+                      }
+                    },
+                    "422": {
+                      "description": "Validation Error",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/HTTPValidationError"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "operation_id": "get_profile",
+                  "method": "GET",
+                  "path": "/api/profile",
+                  "security": [
+                    {
+                      "HTTPBearer": []
+                    }
+                  ],
+                  "allows_anonymous": false,
+                  "parameters": [],
+                  "responses": {
+                    "200": {
+                      "description": "Successful Response",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/Profile"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "operation_id": "admin_stats",
+                  "method": "GET",
+                  "path": "/api/admin/stats",
+                  "security": [
+                    {
+                      "HTTPBearer": []
+                    }
+                  ],
+                  "allows_anonymous": false,
+                  "parameters": [],
+                  "responses": {
+                    "200": {
+                      "description": "Successful Response",
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "$ref": "#/components/schemas/AdminStats"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "schemas": {
+                "AdminStats": {
+                  "properties": {
+                    "order_count": {
+                      "type": "integer",
+                      "title": "Order Count"
+                    },
+                    "book_count": {
+                      "type": "integer",
+                      "title": "Book Count"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "order_count",
+                    "book_count"
+                  ],
+                  "title": "AdminStats"
+                },
+                "Book": {
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "title": "Id"
+                    },
+                    "title": {
+                      "type": "string",
+                      "title": "Title"
+                    },
+                    "price": {
+                      "type": "integer",
+                      "title": "Price"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "title",
+                    "price"
+                  ],
+                  "title": "Book"
+                },
+                "HTTPValidationError": {
+                  "properties": {
+                    "detail": {
+                      "items": {
+                        "$ref": "#/components/schemas/ValidationError"
+                      },
+                      "type": "array",
+                      "title": "Detail"
+                    }
+                  },
+                  "type": "object",
+                  "title": "HTTPValidationError"
+                },
+                "Order": {
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "title": "Id"
+                    },
+                    "owner_id": {
+                      "type": "string",
+                      "title": "Owner Id"
+                    },
+                    "book_id": {
+                      "type": "integer",
+                      "title": "Book Id"
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "title": "Quantity"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "owner_id",
+                    "book_id",
+                    "quantity"
+                  ],
+                  "title": "Order"
+                },
+                "Profile": {
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "title": "Id"
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "title": "Display Name"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "display_name"
+                  ],
+                  "title": "Profile"
+                },
+                "ValidationError": {
+                  "properties": {
+                    "loc": {
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "integer"
+                          }
+                        ]
+                      },
+                      "type": "array",
+                      "title": "Location"
+                    },
+                    "msg": {
+                      "type": "string",
+                      "title": "Message"
+                    },
+                    "type": {
+                      "type": "string",
+                      "title": "Error Type"
+                    },
+                    "input": {
+                      "title": "Input"
+                    },
+                    "ctx": {
+                      "type": "object",
+                      "title": "Context"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                  ],
+                  "title": "ValidationError"
+                }
+              },
+              "security_schemes": {
+                "HTTPBearer": {
+                  "type": "http",
+                  "scheme": "bearer"
+                }
+              },
+              "warnings": [
+                "Documentation is not proof of runtime access enforcement.",
+                "Server URLs are not used as scan targets. Schema references remain local references."
+              ]
+            },
+            "policy": {
+              "policy_id": "bookstore-v1",
+              "rules": {
+                "list_books": {
+                  "path": "/api/books",
+                  "access": "public",
+                  "forbidden_fields": []
+                },
+                "get_book": {
+                  "path": "/api/books/{book_id}",
+                  "access": "public",
+                  "forbidden_fields": []
+                },
+                "get_order": {
+                  "path": "/api/orders/{order_id}",
+                  "access": "owner",
+                  "forbidden_fields": []
+                },
+                "get_profile": {
+                  "path": "/api/profile",
+                  "access": "authenticated",
+                  "forbidden_fields": [
+                    "internal_note"
+                  ]
+                },
+                "admin_stats": {
+                  "path": "/api/admin/stats",
+                  "access": "admin",
+                  "forbidden_fields": []
+                }
+              },
+              "order_owners": {
+                "101": "user_a",
+                "202": "user_b"
+              }
+            },
+            "samples": {
+              "public_book": {
+                "operation_id": "get_book",
+                "path": "/api/books/15",
+                "identity": "anonymous"
+              },
+              "owner_order": {
+                "operation_id": "get_order",
+                "path": "/api/orders/101",
+                "identity": "user_a"
+              },
+              "other_user_order": {
+                "operation_id": "get_order",
+                "path": "/api/orders/101",
+                "identity": "user_b"
+              },
+              "anonymous_order": {
+                "operation_id": "get_order",
+                "path": "/api/orders/101",
+                "identity": "anonymous"
+              },
+              "admin_stats": {
+                "operation_id": "admin_stats",
+                "path": "/api/admin/stats",
+                "identity": "admin"
+              },
+              "user_stats": {
+                "operation_id": "admin_stats",
+                "path": "/api/admin/stats",
+                "identity": "user_a"
+              },
+              "user_profile": {
+                "operation_id": "get_profile",
+                "path": "/api/profile",
+                "identity": "user_a"
+              }
+            },
+            "required_samples": {
+              "public_book": [
+                "public_book"
+              ],
+              "cross_user_order": [
+                "owner_order",
+                "other_user_order"
+              ],
+              "anonymous_order": [
+                "owner_order",
+                "anonymous_order"
+              ],
+              "admin_role": [
+                "admin_stats",
+                "user_stats"
+              ],
+              "profile_fields": [
+                "user_profile"
+              ]
+            }
+          },
+          "workflow": {
+            "plan_version": 0,
+            "steps": [],
+            "report_current": false
+          }
+        }
+      },
+      {
+        "sequence": 2,
+        "tool": "update_plan",
+        "arguments": {
+          "check_ids": [
+            "cross_user_order"
+          ],
+          "reason": "Initial plan starting with cross_user_order check as requested.",
+          "evidence_ids": []
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "version": 1,
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "reason": "Initial plan starting with cross_user_order check as requested.",
+            "evidence_ids": []
+          },
+          "workflow": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [
+                  "owner_order",
+                  "other_user_order"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          }
+        }
+      },
+      {
+        "sequence": 3,
+        "tool": "test_endpoint",
+        "arguments": {
+          "sample_id": "owner_order"
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "observation_id": "obs-003",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a",
+              "book_id": 15,
+              "quantity": 1
+            }
+          },
+          "workflow": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [
+                  "other_user_order"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          }
+        }
+      },
+      {
+        "sequence": 4,
+        "tool": "test_endpoint",
+        "arguments": {
+          "sample_id": "other_user_order"
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "observation_id": "obs-004",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_b",
+            "status_code": 403,
+            "body": {
+              "detail": "Order belongs to another user"
+            }
+          },
+          "workflow": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "needs_evaluation"
+              }
+            ],
+            "report_current": false
+          }
+        }
+      },
+      {
+        "sequence": 5,
+        "tool": "check_security_rules",
+        "arguments": {
+          "check_id": "cross_user_order"
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "check_id": "cross_user_order",
+            "outcome": "pass",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 403.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          },
+          "workflow": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "pass"
+              }
+            ],
+            "report_current": false
+          }
+        }
+      },
+      {
+        "sequence": 6,
+        "tool": "generate_report",
+        "arguments": {
+          "format": "json"
+        },
+        "output": {
+          "ok": true,
+          "result": {
+            "mode": "corrected",
+            "policy_id": "bookstore-v1",
+            "checks": [
+              {
+                "check_id": "cross_user_order",
+                "outcome": "pass",
+                "expected": "The restricted identity must receive 401 or 403.",
+                "observed": "Baseline HTTP 200; restricted HTTP 403.",
+                "evidence_ids": [
+                  "obs-003",
+                  "obs-004"
+                ]
+              }
+            ],
+            "observations": [
+              {
+                "observation_id": "obs-003",
+                "operation_id": "get_order",
+                "method": "GET",
+                "path": "/api/orders/101",
+                "identity": "user_a",
+                "status_code": 200,
+                "body": {
+                  "id": 101,
+                  "owner_id": "user_a",
+                  "book_id": 15,
+                  "quantity": 1
+                }
+              },
+              {
+                "observation_id": "obs-004",
+                "operation_id": "get_order",
+                "method": "GET",
+                "path": "/api/orders/101",
+                "identity": "user_b",
+                "status_code": 403,
+                "body": {
+                  "detail": "Order belongs to another user"
+                }
+              }
+            ],
+            "untested_checks": [
+              "admin_role",
+              "anonymous_order",
+              "profile_fields",
+              "public_book"
+            ],
+            "scope": "Synthetic Bookstore only; passes do not certify API security."
+          },
+          "workflow": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "pass"
+              }
+            ],
+            "report_current": true
+          }
+        }
+      }
+    ]
+  }
+}

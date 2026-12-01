@@ -148,8 +148,10 @@ class ToolSession:
                                   operation_id=operation, path=path, identity=identity,
                                   status_code=response.status_code, body=body)
         self.observations[sample_id] = observation
-        # Retesting invalidates conclusions; require re-evaluation before reporting.
-        self.checks.clear()
+        # Only conclusions depending on this sample become stale. This preserves
+        # completed independent work when the planner adds a follow-up check.
+        self.checks = {name: check for name, check in self.checks.items()
+                       if sample_id not in REQUIRED[name]}
         self.report = None
         return observation.model_dump()
 

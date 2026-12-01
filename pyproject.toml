@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "api-sentinel"
-version = "0.3.0"
+version = "0.4.0"
 description = "API Sentinel: LLM tools for the authorized Bookstore fixture"
 requires-python = ">=3.12"
 dependencies = ["httpx==0.28.1", "pydantic==2.14.3", "python-dotenv==1.2.4",
