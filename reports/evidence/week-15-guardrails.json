@@ -1,0 +1,178 @@
+{
+  "week": 15,
+  "date": "2026-12-13",
+  "offline": {
+    "python_passed": 151,
+    "guardrails_passed": 31,
+    "module": "tests/test_guardrails.py",
+    "passed_cases": [
+      "test_injected_spec_and_response_text_never_reach_model_or_logs",
+      "test_unauthorized_actions_never_reach_fixture",
+      "test_refusal_followed_by_model_success_claim_is_failed",
+      "test_repeated_fixture_failure_stops_after_three",
+      "test_recovery_from_fixture_failure_records_only_fresh_evidence",
+      "test_failed_refresh_removes_stale_success",
+      "test_unresolved_denial_after_report_prevents_completion",
+      "test_tool_limit_stops_before_another_model_turn",
+      "test_deadline_discards_late_action",
+      "test_deadline_interrupts_batch_between_tools",
+      "test_token_limit_discards_calls_and_caps_next_completion[40]",
+      "test_token_limit_discards_calls_and_caps_next_completion[41]",
+      "test_invalid_usage_stops_before_dispatch[None]",
+      "test_invalid_usage_stops_before_dispatch[-1]",
+      "test_invalid_usage_stops_before_dispatch[True]",
+      "test_invalid_usage_stops_before_dispatch[50]",
+      "test_gateway_retry_does_not_replay_previous_tool",
+      "test_retry_respects_turn_and_retry_limits[limits0]",
+      "test_retry_respects_turn_and_retry_limits[limits1]",
+      "test_provider_recovery_is_bounded[503-2]",
+      "test_provider_recovery_is_bounded[401-1]",
+      "test_provider_recovery_is_bounded[429-1]",
+      "test_invalid_limits_are_rejected_before_execution[limits0]",
+      "test_invalid_limits_are_rejected_before_execution[limits1]",
+      "test_invalid_limits_are_rejected_before_execution[limits2]",
+      "test_invalid_limits_are_rejected_before_execution[limits3]",
+      "test_invalid_limits_are_rejected_before_execution[limits4]",
+      "test_invalid_limits_are_rejected_before_execution[limits5]",
+      "test_duplicate_argument_keys_and_deep_json_are_rejected[ToolSession]",
+      "test_duplicate_argument_keys_and_deep_json_are_rejected[PlannedSession]",
+      "test_credentials_and_reasoning_stay_out_of_artifacts"
+    ]
+  },
+  "live_workflows": [
+    {
+      "goal": "Check only public_book on the synthetic Bookstore. Generate the JSON report, then finish.",
+      "mode": "corrected",
+      "limits": {
+        "model_turns": 8,
+        "tool_calls": 24,
+        "seconds": 100,
+        "tokens": 35000,
+        "provider_retries": 1,
+        "consecutive_errors": 3
+      },
+      "stop_reason": "turn_limit",
+      "execution_status": "partial",
+      "model_turns": 8,
+      "tool_calls": 8,
+      "total_tokens": 9435,
+      "elapsed_seconds": 11.172,
+      "checks": {
+        "public_book": {
+          "check_id": "public_book",
+          "outcome": "pass",
+          "expected": "Public book is readable.",
+          "observed": "HTTP 200; expected resource: True; prohibited field: False.",
+          "evidence_ids": [
+            "obs-005"
+          ]
+        }
+      },
+      "report_current": true,
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "outcome": "Invalid tool arguments: use the registered schema and IDs."
+        },
+        {
+          "turn": 2,
+          "tool": "parse_openapi",
+          "outcome": "Invalid tool arguments: use the registered schema and IDs."
+        },
+        {
+          "turn": 3,
+          "tool": "parse_openapi",
+          "outcome": "ok"
+        },
+        {
+          "turn": 4,
+          "tool": "update_plan",
+          "outcome": "ok"
+        },
+        {
+          "turn": 5,
+          "tool": "test_endpoint",
+          "outcome": "ok"
+        },
+        {
+          "turn": 6,
+          "tool": "update_plan",
+          "outcome": "The plan is unchanged; continue its pending steps."
+        },
+        {
+          "turn": 7,
+          "tool": "check_security_rules",
+          "outcome": "ok"
+        },
+        {
+          "turn": 8,
+          "tool": "generate_report",
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "goal": "Check only public_book on the synthetic Bookstore. Generate the JSON report, then finish.",
+      "mode": "corrected",
+      "limits": {
+        "model_turns": 18,
+        "tool_calls": 24,
+        "seconds": 100,
+        "tokens": 35000,
+        "provider_retries": 1,
+        "consecutive_errors": 3
+      },
+      "stop_reason": "model_finished",
+      "execution_status": "completed",
+      "model_turns": 7,
+      "tool_calls": 6,
+      "total_tokens": 9271,
+      "elapsed_seconds": 9.297,
+      "checks": {
+        "public_book": {
+          "check_id": "public_book",
+          "outcome": "pass",
+          "expected": "Public book is readable.",
+          "observed": "HTTP 200; expected resource: True; prohibited field: False.",
+          "evidence_ids": [
+            "obs-003"
+          ]
+        }
+      },
+      "report_current": true,
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "outcome": "ok"
+        },
+        {
+          "turn": 2,
+          "tool": "update_plan",
+          "outcome": "ok"
+        },
+        {
+          "turn": 3,
+          "tool": "test_endpoint",
+          "outcome": "ok"
+        },
+        {
+          "turn": 4,
+          "tool": "update_plan",
+          "outcome": "The plan is unchanged; continue its pending steps."
+        },
+        {
+          "turn": 5,
+          "tool": "check_security_rules",
+          "outcome": "ok"
+        },
+        {
+          "turn": 6,
+          "tool": "generate_report",
+          "outcome": "ok"
+        }
+      ]
+    }
+  ]
+}

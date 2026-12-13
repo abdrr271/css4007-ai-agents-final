@@ -1,6 +1,8 @@
 """LLM tool registry and application-enforced permissions for the local fixture."""
 
 import json
+import os
+import re
 from typing import Literal
 
 from fastapi.testclient import TestClient
@@ -28,10 +30,42 @@ REQUIRED = {
     "admin_role": ["admin_stats", "user_stats"],
     "profile_fields": ["user_profile"],
 }
+EXPECTED_FIELDS = {
+    "get_book": {"id": 15},
+    "get_order": {"id": 101, "owner_id": "user_a"},
+    "get_profile": {"id": "user_a"},
+    "admin_stats": {"order_count": 2},
+}
 
 
 class Arguments(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+
+
+def redact_text(value: str) -> str:
+    """Free text is the only place credential values should be possible."""
+    for secret in (os.getenv("OPENROUTER_API_KEY", "").strip(), *TOKENS.values()):
+        if secret:
+            value = value.replace(secret, "[REDACTED]")
+    value = re.sub(r"(?i)\bsk-[a-z0-9_-]{10,}", "[REDACTED]", value)
+    value = re.sub(r"(?i)\b(bearer|basic)\s+\S+", r"\1 [REDACTED]", value)
+    return re.sub(r"""(?i)\b(password|api[_-]?key|token|secret)["']?\s*[:=]\s*(?:"[^"]*"|'[^']*'|\S+)""",
+                  r"\1=[REDACTED]", value)
+
+
+def validate_arguments(schema, raw):
+    def unique_keys(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError()
+        return result
+
+    try:
+        if not isinstance(raw, str) or len(raw) > 4000:
+            raise ValueError()
+        return schema.model_validate(json.loads(raw, object_pairs_hook=unique_keys))
+    except (ValueError, RecursionError):
+        raise SentinelError("Invalid tool arguments: use the registered schema and IDs.") from None
 
 
 class ParseArgs(Arguments):
@@ -52,7 +86,7 @@ class ReportArgs(Arguments):
 
 
 REGISTRY = {
-    "parse_openapi": (ParseArgs, "Inspect the registered bookstore specification and owner policy. Returns permitted samples and required evidence for checks."),
+    "parse_openapi": (ParseArgs, 'Inspect the registered specification with {"spec_id":"bookstore"}. Returns permitted samples and required evidence for checks.'),
     "test_endpoint": (TestArgs, "Execute one predefined GET sample against the authorized synthetic Bookstore. Parse the specification first. Returns an observation ID and response evidence."),
     "check_security_rules": (CheckArgs, "Evaluate one owner-policy check using stored observations. Missing evidence is an error; run its required samples first. Does not send requests."),
     "generate_report": (ReportArgs, "Build a JSON report from evaluated checks and their recorded evidence. Lists untested checks. Run this after all desired samples and checks; no file path accepted."),
@@ -85,23 +119,26 @@ class ToolSession:
         self.events = []
 
     def dispatch(self, name, raw_arguments):
-        event = {"sequence": len(self.events) + 1, "tool": name if name in REGISTRY else "unregistered"}
+        allowed = isinstance(name, str) and name in REGISTRY
+        event = {"sequence": len(self.events) + 1, "tool": name if allowed else "unregistered"}
         try:
-            if name not in REGISTRY:
+            if not allowed:
                 raise SentinelError("Tool is not permitted.")
-            if not isinstance(raw_arguments, str) or len(raw_arguments) > 4000:
-                raise SentinelError("Invalid tool arguments.")
-            args = REGISTRY[name][0].model_validate_json(raw_arguments)
+            args = validate_arguments(REGISTRY[name][0], raw_arguments)
             event["arguments"] = args.model_dump()
+            self.authorize(name, args)
             if name != "parse_openapi" and not self.parsed:
                 raise SentinelError("Inspect the registered specification first.")
             if name == "parse_openapi":
                 inventory = inventory_from_document(self.app.openapi())
-                for op in inventory.operations:
-                    if op.operation_id not in self.policy.rules or self.policy.rules[op.operation_id].path != op.path:
-                        raise SentinelError("Specification does not match registered policy.")
+                expected = {(k, "GET", rule.path) for k, rule in self.policy.rules.items()}
+                if {(op.operation_id, op.method, op.path) for op in inventory.operations} != expected:
+                    raise SentinelError("Specification does not match registered policy.")
                 self.parsed = True
-                result = {"inventory": inventory.model_dump(), "policy": self.policy.model_dump(),
+                # Keep free-form titles, descriptions and examples out of model messages and logs.
+                operations = [op.model_dump(include={"operation_id", "method", "path", "allows_anonymous"})
+                              for op in inventory.operations]
+                result = {"inventory": {"operations": operations}, "policy": self.policy.model_dump(),
                           "samples": {key: {"operation_id": v[0], "path": v[1], "identity": v[2]}
                                       for key, v in SAMPLES.items()}, "required_samples": REQUIRED}
             elif name == "test_endpoint":
@@ -123,36 +160,42 @@ class ToolSession:
                 result = self.report
             output = {"ok": True, "result": result}
         except ValidationError:
-            output = {"ok": False, "error": "Invalid tool arguments: use the registered schema and IDs."}
+            output = {"ok": False, "error": "Invalid fixture data."}
         except SentinelError as exc:
             output = {"ok": False, "error": str(exc)}
         event["output"] = output
         self.events.append(event)
         return output
 
+    def authorize(self, name, args):
+        """Planned sessions apply their additional scope checks before execution."""
+
     def _test(self, sample_id):
         operation, path, identity = SAMPLES[sample_id]
+        # A failed refresh must not leave stale evidence available for a new report.
+        self.observations.pop(sample_id, None)
+        self.checks = {name: check for name, check in self.checks.items()
+                       if sample_id not in REQUIRED[name]}
+        self.report = None
         headers = {} if identity == "anonymous" else {"Authorization": f"Bearer {TOKENS[identity]}"}
         try:
             with TestClient(self.app, follow_redirects=False) as client:
                 response = client.get(path, headers=headers)
             body = response.json()
-            if not isinstance(body, (dict, list)):
+            if not isinstance(body, dict) or response.status_code >= 500:
                 raise ValueError()
         except Exception:
             raise SentinelError("Fixture request failed; no observation was recorded.") from None
-        if isinstance(body, dict):
-            body = {key: "[REDACTED]" if key in self.policy.rules[operation].forbidden_fields else value
-                    for key, value in body.items()}
+        # Only retain exact, typed fixture facts used by the local checks.
+        facts = {key: body[key] for key, expected in EXPECTED_FIELDS[operation].items()
+                 if type(body.get(key)) is type(expected) and body[key] == expected}
+        for key in self.policy.rules[operation].forbidden_fields:
+            if key in body:
+                facts[key] = "[REDACTED]"
         observation = Observation(observation_id=f"obs-{len(self.events) + 1:03d}",
                                   operation_id=operation, path=path, identity=identity,
-                                  status_code=response.status_code, body=body)
+                                  status_code=response.status_code, body=facts)
         self.observations[sample_id] = observation
-        # Only conclusions depending on this sample become stale. This preserves
-        # completed independent work when the planner adds a follow-up check.
-        self.checks = {name: check for name, check in self.checks.items()
-                       if sample_id not in REQUIRED[name]}
-        self.report = None
         return observation.model_dump()
 
     def _check(self, check_id):
@@ -160,14 +203,13 @@ class ToolSession:
         if missing:
             raise SentinelError("Missing evidence samples: " + ", ".join(missing))
         records = [self.observations[key] for key in REQUIRED[check_id]]
+        fields = EXPECTED_FIELDS[records[0].operation_id]
         if check_id in {"cross_user_order", "anonymous_order", "admin_role"}:
-            fields = {"order_count": 2} if check_id == "admin_role" else {"id": 101, "owner_id": "user_a"}
             check = compare_access(check_id, records[0], records[1], fields)
         else:
             observation = records[0]
             body = observation.body
-            expected_id = 15 if check_id == "public_book" else "user_a"
-            valid = observation.status_code == 200 and isinstance(body, dict) and body.get("id") == expected_id
+            valid = observation.status_code == 200 and isinstance(body, dict) and body.get("id") == fields["id"]
             leak = check_id == "profile_fields" and any(k in body for k in self.policy.rules["get_profile"].forbidden_fields)
             check = CheckResult(check_id=check_id,
                                 outcome=("fail" if leak else "pass") if valid else "inconclusive",

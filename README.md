@@ -1,10 +1,12 @@
 # API Sentinel
 
-Week 14: the planned workflow selects checks, records an explicit plan, and can
-add follow-up checks based on observed results. Execution state is saved after
-each action. Completion requires evaluated planned checks and a current report;
-unfinished or inconclusive work is labelled partial. All testing stays within
-the bundled synthetic Bookstore.
+Week 15 adds time and token limits, bounded retries, and safer execution traces
+to the Bookstore agent. The application validates each action and keeps free-form
+API content out of model inputs. The planned workflow saves progress after each
+action and records why it stopped. All checks use the bundled synthetic Bookstore.
+
+See the [guardrail guide](docs/week-15.md), [test results](reports/evidence/week-15-guardrails.json)
+and [Week 15 report](reports/week-15.md).
 
 See [installation and LLM setup](docs/setup.md), [Bookstore demo](docs/week-12.md),
 [LLM tools](docs/week-13.md), [planning and saved state](docs/week-14.md),

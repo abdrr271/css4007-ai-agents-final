@@ -16,6 +16,10 @@ class SentinelError(Exception):
     """A safe user-facing error, without provider payloads or credentials."""
 
 
+class TemporaryProviderError(SentinelError):
+    """A gateway failure eligible for a bounded retry in the agent loop."""
+
+
 class IntakeResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     summary: Text
@@ -79,10 +83,10 @@ def request_intake(goal: str, *, api_key: str | None = None,
         raise SentinelError("Model returned an incomplete or invalid structured response.") from None
 
 
-def _post_completion(payload, key, transport=None):
+def _post_completion(payload, key, transport=None, *, timeout=30):
     """Shared transport; errors never expose credentials or provider payloads."""
     try:
-        with httpx.Client(transport=transport, timeout=30, follow_redirects=False) as client:
+        with httpx.Client(transport=transport, timeout=timeout, follow_redirects=False) as client:
             response = client.post(ENDPOINT, headers={"Authorization": f"Bearer {key}"}, json=payload)
     except httpx.TimeoutException:
         raise SentinelError("Model request timed out. No automatic retry was made.") from None
@@ -97,11 +101,13 @@ def _post_completion(payload, key, transport=None):
             404: "Check the configured model identifier.",
             429: "Rate limit reached; try again later.",
         }.get(response.status_code, "Provider request failed; try again later.")
-        raise SentinelError(f"OpenRouter HTTP {response.status_code}. {hint}")
+        error = TemporaryProviderError if response.status_code in {502, 503, 504} else SentinelError
+        raise error(f"OpenRouter HTTP {response.status_code}. {hint}")
     return response
 
 
-def request_tool_turn(messages: list[dict], tools: list[dict], *, transport=None) -> dict:
+def request_tool_turn(messages: list[dict], tools: list[dict], *, transport=None,
+                      timeout=30, max_tokens=2000, require_usage=False) -> dict:
     key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if not key:
         raise SentinelError("Set OPENROUTER_API_KEY in your local .env file.")
@@ -112,14 +118,14 @@ def request_tool_turn(messages: list[dict], tools: list[dict], *, transport=None
         raise SentinelError("LLM_MODEL must be a provider/model identifier.")
     response = _post_completion({
         "model": model, "messages": messages, "tools": tools,
-        "tool_choice": "auto", "max_tokens": 2000,
+        "tool_choice": "auto", "max_tokens": max_tokens,
         "provider": {"require_parameters": True},
-    }, key, transport)
+    }, key, transport, timeout=timeout)
     try:
         body = response.json()
         choice = body["choices"][0]
         message = choice["message"]
-        if not isinstance(message, dict):
+        if "error" in body or not isinstance(message, dict):
             raise ValueError()
         calls = message.get("tool_calls") or []
         if choice["finish_reason"] not in {"stop", "tool_calls"} or message["role"] != "assistant":
@@ -144,7 +150,14 @@ def request_tool_turn(messages: list[dict], tools: list[dict], *, transport=None
             raise ValueError()
         # Opaque provider reasoning metadata is replayed only in memory when required
         # for tool-call signatures. It is never included in the execution trace.
-        return {k: v for k, v in message.items() if k in {
+        result = {k: v for k, v in message.items() if k in {
             "role", "content", "tool_calls", "reasoning_details"}}
+        if require_usage:
+            usage = body.get("usage")
+            total = usage.get("total_tokens") if isinstance(usage, dict) else None
+            if type(total) is not int or total < 1:
+                raise SentinelError("Missing or invalid token accounting. Execution stopped.")
+            result["_total_tokens"] = total
+        return result
     except (ValueError, KeyError, IndexError, TypeError):
         raise SentinelError("Model returned an invalid tool-calling response.") from None

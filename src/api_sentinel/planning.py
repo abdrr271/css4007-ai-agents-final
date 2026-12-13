@@ -5,10 +5,11 @@ from pathlib import Path
 from uuid import uuid4
 from datetime import datetime, timezone
 
-from pydantic import Field, ValidationError
+from pydantic import Field
 
 from .client import SentinelError
-from .tools import Arguments, CheckArgs, REGISTRY, REQUIRED, ToolSession, tool_definitions
+from .tools import (Arguments, CheckArgs, REQUIRED, ToolSession, redact_text,
+                    tool_definitions, validate_arguments)
 
 
 class PlanArgs(Arguments):
@@ -45,12 +46,22 @@ class PlannedSession(ToolSession):
         return {"plan_version": len(self.plan_history), "steps": steps,
                 "report_current": self.report is not None}
 
+    def authorize(self, name, args):
+        if name == "parse_openapi":
+            return
+        if not self.selected:
+            raise SentinelError("Create an explicit plan with update_plan before executing checks.")
+        if name == "test_endpoint" and args.sample_id not in {
+                s for c in self.selected for s in REQUIRED[c]}:
+            raise SentinelError("Sample is outside the current plan; revise the plan first.")
+        if name == "check_security_rules" and args.check_id not in self.selected:
+            raise SentinelError("Check is outside the current plan.")
+
     def dispatch(self, name, raw_arguments):
         try:
             if name == "update_plan":
-                if not isinstance(raw_arguments, str) or len(raw_arguments) > 4000:
-                    raise SentinelError("Invalid plan arguments.")
-                args = PlanArgs.model_validate_json(raw_arguments)
+                args = validate_arguments(PlanArgs, raw_arguments)
+                args.reason = redact_text(args.reason)
                 if not self.parsed:
                     raise SentinelError("Inspect the specification before planning.")
                 if len(args.check_ids) != len(set(args.check_ids)) or not args.reason.strip():
@@ -73,30 +84,20 @@ class PlannedSession(ToolSession):
                 self.events.append({"sequence": len(self.events) + 1, "tool": name,
                                     "arguments": args.model_dump(), "output": output})
             else:
-                if name in REGISTRY and name != "parse_openapi":
-                    args = REGISTRY[name][0].model_validate_json(raw_arguments)
-                    if not self.selected:
-                        raise SentinelError("Create an explicit plan with update_plan before executing checks.")
-                    if name == "test_endpoint" and args.sample_id not in {
-                            s for c in self.selected for s in REQUIRED[c]}:
-                        raise SentinelError("Sample is outside the current plan; revise the plan first.")
-                    if name == "check_security_rules" and args.check_id not in self.selected:
-                        raise SentinelError("Check is outside the current plan.")
                 output = super().dispatch(name, raw_arguments)
-        except (ValidationError, SentinelError) as exc:
-            message = "Invalid plan/tool arguments." if isinstance(exc, ValidationError) else str(exc)
-            output = {"ok": False, "error": message}
+        except SentinelError as exc:
+            output = {"ok": False, "error": str(exc)}
             self.events.append({"sequence": len(self.events) + 1,
-                                "tool": name if name in REGISTRY or name == "update_plan" else "unregistered",
-                                "output": output})
+                                "tool": "update_plan", "output": output})
         output["workflow"] = self.progress()
         return output
 
     def outcome(self, reason):
         if not self.selected:
-            return "answered" if reason == "model_finished" and not self.observations else "failed"
+            return "answered" if reason == "model_finished" and not self.events else "failed"
         evaluated = all(c in self.checks and self.checks[c].outcome != "inconclusive" for c in self.selected)
-        if reason == "model_finished" and evaluated and self.report is not None:
+        if (reason == "model_finished" and evaluated and self.report is not None
+                and self.events[-1]["output"]["ok"]):
             return "completed"
         return "partial"
 

@@ -23,6 +23,12 @@ def main() -> int:
     workflow.add_argument("--max-turns", type=int, default=18)
     workflow.add_argument("--max-tool-calls", type=int, default=24)
     workflow.add_argument("--state-dir", type=Path, default=Path(".private/runs"))
+    for command in (agent, workflow):
+        command.add_argument("--max-seconds", type=int, default=180, help="Run deadline in seconds (1-600).")
+        command.add_argument("--max-tokens", type=int, default=100_000,
+                             help="Stop at this cumulative reported usage (1-250000).")
+        command.add_argument("--max-retries", type=int, default=1,
+                             help="Extra attempts for gateway errors across the run (0-2).")
     inspect = commands.add_parser("inspect", help="Validate and inventory a local OpenAPI file.")
     inspect.add_argument("file", type=Path)
     demo = commands.add_parser("demo", help="Run fixed checks in process against the bundled fixture.")
@@ -45,6 +51,8 @@ def main() -> int:
             from .agent import run_agent
             result = run_agent(args.goal, args.mode, max_turns=args.max_turns,
                                max_tool_calls=args.max_tool_calls,
+                               max_seconds=args.max_seconds, max_tokens=args.max_tokens,
+                               max_retries=args.max_retries,
                                planning=args.command == "workflow",
                                state_dir=getattr(args, "state_dir", None))
         elif args.command == "inspect":
