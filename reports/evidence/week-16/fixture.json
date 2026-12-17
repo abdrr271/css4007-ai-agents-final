@@ -1,0 +1,82 @@
+{
+  "counts": {
+    "TP": 4,
+    "FP": 0,
+    "FN": 0,
+    "TN": 6
+  },
+  "precision": 1.0,
+  "recall": 1.0,
+  "cases": [
+    {
+      "mode": "corrected",
+      "check": "public_book",
+      "expected_violation": false,
+      "outcome": "pass",
+      "classification": "TN"
+    },
+    {
+      "mode": "corrected",
+      "check": "cross_user_order",
+      "expected_violation": false,
+      "outcome": "pass",
+      "classification": "TN"
+    },
+    {
+      "mode": "corrected",
+      "check": "anonymous_order",
+      "expected_violation": false,
+      "outcome": "pass",
+      "classification": "TN"
+    },
+    {
+      "mode": "corrected",
+      "check": "admin_role",
+      "expected_violation": false,
+      "outcome": "pass",
+      "classification": "TN"
+    },
+    {
+      "mode": "corrected",
+      "check": "profile_fields",
+      "expected_violation": false,
+      "outcome": "pass",
+      "classification": "TN"
+    },
+    {
+      "mode": "vulnerable",
+      "check": "public_book",
+      "expected_violation": false,
+      "outcome": "pass",
+      "classification": "TN"
+    },
+    {
+      "mode": "vulnerable",
+      "check": "cross_user_order",
+      "expected_violation": true,
+      "outcome": "fail",
+      "classification": "TP"
+    },
+    {
+      "mode": "vulnerable",
+      "check": "anonymous_order",
+      "expected_violation": true,
+      "outcome": "fail",
+      "classification": "TP"
+    },
+    {
+      "mode": "vulnerable",
+      "check": "admin_role",
+      "expected_violation": true,
+      "outcome": "fail",
+      "classification": "TP"
+    },
+    {
+      "mode": "vulnerable",
+      "check": "profile_fields",
+      "expected_violation": true,
+      "outcome": "fail",
+      "classification": "TP"
+    }
+  ]
+}

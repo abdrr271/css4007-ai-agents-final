@@ -13,6 +13,7 @@ from .client import SentinelError
 from .core import compare_access, load_policy
 from .models import CheckResult, Observation
 from .openapi import inventory_from_document
+from .reporting import describe_finding
 
 SAMPLES = {
     "public_book": ("get_book", "/api/books/15", "anonymous"),
@@ -146,14 +147,20 @@ class ToolSession:
             elif name == "check_security_rules":
                 result = self._check(args.check_id)
             else:
+                self.report = None
                 if not self.checks:
                     raise SentinelError("No evaluated checks; do not claim a security assessment.")
                 evidence = {o.observation_id: o.model_dump() for o in self.observations.values()}
                 checks = [c.model_dump() for c in self.checks.values()]
-                if any(ref not in evidence for check in checks for ref in check["evidence_ids"]):
+                if (len(evidence) != len(self.observations)
+                        or any((o.operation_id, o.path, o.identity) != SAMPLES[key]
+                               for key, o in self.observations.items())
+                        or any(self._evaluate(key) != check for key, check in self.checks.items())):
                     raise SentinelError("Report evidence verification failed.")
                 self.report = {"mode": self.mode, "policy_id": self.policy.policy_id,
                                "checks": checks, "observations": list(evidence.values()),
+                               "findings": [describe_finding(c, evidence) for c in checks
+                                            if c["outcome"] == "fail"],
                                "untested_checks": sorted(set(REQUIRED) - self.checks.keys()),
                                "scope": "Synthetic Bookstore only; passes do not certify API security."}
                 # The artifact is built from trusted state, never model-written findings.
@@ -181,9 +188,13 @@ class ToolSession:
         try:
             with TestClient(self.app, follow_redirects=False) as client:
                 response = client.get(path, headers=headers)
+            if response.is_redirect:
+                raise SentinelError("Fixture redirects are forbidden. No request followed the redirect.")
             body = response.json()
             if not isinstance(body, dict) or response.status_code >= 500:
                 raise ValueError()
+        except SentinelError:
+            raise
         except Exception:
             raise SentinelError("Fixture request failed; no observation was recorded.") from None
         # Only retain exact, typed fixture facts used by the local checks.
@@ -199,6 +210,13 @@ class ToolSession:
         return observation.model_dump()
 
     def _check(self, check_id):
+        check = self._evaluate(check_id)
+        self.checks[check_id] = check
+        self.report = None
+        return check.model_dump()
+
+    def _evaluate(self, check_id):
+        """Recompute from the current samples without changing the session."""
         missing = [key for key in REQUIRED[check_id] if key not in self.observations]
         if missing:
             raise SentinelError("Missing evidence samples: " + ", ".join(missing))
@@ -216,6 +234,4 @@ class ToolSession:
                                 expected="Public book is readable." if check_id == "public_book" else "Profile omits prohibited fields.",
                                 observed=f"HTTP {observation.status_code}; expected resource: {valid}; prohibited field: {leak}.",
                                 evidence_ids=[observation.observation_id])
-        self.checks[check_id] = check
-        self.report = None
-        return check.model_dump()
+        return check

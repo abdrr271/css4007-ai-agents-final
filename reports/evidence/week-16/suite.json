@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-17",
+  "command": "python -m pytest -q",
+  "python_passed": 160,
+  "passed_by_module": {
+    "tests.test_agent": 15,
+    "tests.test_bookstore": 16,
+    "tests.test_core": 10,
+    "tests.test_evaluation": 9,
+    "tests.test_guardrails": 31,
+    "tests.test_intake": 26,
+    "tests.test_openapi": 23,
+    "tests.test_planning": 16,
+    "tests.test_tools": 14
+  },
+  "starter_node_passed": 10
+}

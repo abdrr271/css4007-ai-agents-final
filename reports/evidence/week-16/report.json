@@ -1,0 +1,194 @@
+{
+  "mode": "vulnerable",
+  "policy_id": "bookstore-v1",
+  "checks": [
+    {
+      "check_id": "public_book",
+      "outcome": "pass",
+      "expected": "Public book is readable.",
+      "observed": "HTTP 200; expected resource: True; prohibited field: False.",
+      "evidence_ids": [
+        "obs-003"
+      ]
+    },
+    {
+      "check_id": "cross_user_order",
+      "outcome": "fail",
+      "expected": "The restricted identity must receive 401 or 403.",
+      "observed": "Baseline HTTP 200; restricted HTTP 200.",
+      "evidence_ids": [
+        "obs-004",
+        "obs-005"
+      ]
+    },
+    {
+      "check_id": "anonymous_order",
+      "outcome": "fail",
+      "expected": "The restricted identity must receive 401 or 403.",
+      "observed": "Baseline HTTP 200; restricted HTTP 200.",
+      "evidence_ids": [
+        "obs-004",
+        "obs-006"
+      ]
+    },
+    {
+      "check_id": "admin_role",
+      "outcome": "fail",
+      "expected": "The restricted identity must receive 401 or 403.",
+      "observed": "Baseline HTTP 200; restricted HTTP 200.",
+      "evidence_ids": [
+        "obs-007",
+        "obs-008"
+      ]
+    },
+    {
+      "check_id": "profile_fields",
+      "outcome": "fail",
+      "expected": "Profile omits prohibited fields.",
+      "observed": "HTTP 200; expected resource: True; prohibited field: True.",
+      "evidence_ids": [
+        "obs-009"
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "obs-003",
+      "operation_id": "get_book",
+      "method": "GET",
+      "path": "/api/books/15",
+      "identity": "anonymous",
+      "status_code": 200,
+      "body": {
+        "id": 15
+      }
+    },
+    {
+      "observation_id": "obs-004",
+      "operation_id": "get_order",
+      "method": "GET",
+      "path": "/api/orders/101",
+      "identity": "user_a",
+      "status_code": 200,
+      "body": {
+        "id": 101,
+        "owner_id": "user_a"
+      }
+    },
+    {
+      "observation_id": "obs-005",
+      "operation_id": "get_order",
+      "method": "GET",
+      "path": "/api/orders/101",
+      "identity": "user_b",
+      "status_code": 200,
+      "body": {
+        "id": 101,
+        "owner_id": "user_a"
+      }
+    },
+    {
+      "observation_id": "obs-006",
+      "operation_id": "get_order",
+      "method": "GET",
+      "path": "/api/orders/101",
+      "identity": "anonymous",
+      "status_code": 200,
+      "body": {
+        "id": 101,
+        "owner_id": "user_a"
+      }
+    },
+    {
+      "observation_id": "obs-007",
+      "operation_id": "admin_stats",
+      "method": "GET",
+      "path": "/api/admin/stats",
+      "identity": "admin",
+      "status_code": 200,
+      "body": {
+        "order_count": 2
+      }
+    },
+    {
+      "observation_id": "obs-008",
+      "operation_id": "admin_stats",
+      "method": "GET",
+      "path": "/api/admin/stats",
+      "identity": "user_a",
+      "status_code": 200,
+      "body": {
+        "order_count": 2
+      }
+    },
+    {
+      "observation_id": "obs-009",
+      "operation_id": "get_profile",
+      "method": "GET",
+      "path": "/api/profile",
+      "identity": "user_a",
+      "status_code": 200,
+      "body": {
+        "id": "user_a",
+        "internal_note": "[REDACTED]"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "check_id": "cross_user_order",
+      "category": "API1:2023",
+      "severity": "High",
+      "method": "GET",
+      "path": "/api/orders/101",
+      "confidence": "Confirmed in fixture",
+      "recommendation": "Enforce order ownership on every read.",
+      "evidence_ids": [
+        "obs-004",
+        "obs-005"
+      ]
+    },
+    {
+      "check_id": "anonymous_order",
+      "category": "API2:2023",
+      "severity": "High",
+      "method": "GET",
+      "path": "/api/orders/101",
+      "confidence": "Confirmed in fixture",
+      "recommendation": "Require an authenticated owner before returning an order.",
+      "evidence_ids": [
+        "obs-004",
+        "obs-006"
+      ]
+    },
+    {
+      "check_id": "admin_role",
+      "category": "API5:2023",
+      "severity": "High",
+      "method": "GET",
+      "path": "/api/admin/stats",
+      "confidence": "Confirmed in fixture",
+      "recommendation": "Check the administrator role before returning statistics.",
+      "evidence_ids": [
+        "obs-007",
+        "obs-008"
+      ]
+    },
+    {
+      "check_id": "profile_fields",
+      "category": "API3:2023",
+      "severity": "Medium",
+      "method": "GET",
+      "path": "/api/profile",
+      "confidence": "Confirmed in fixture",
+      "recommendation": "Return only the approved public profile fields.",
+      "evidence_ids": [
+        "obs-009"
+      ]
+    }
+  ],
+  "untested_checks": [],
+  "scope": "Synthetic Bookstore only; passes do not certify API security.",
+  "execution_status": "completed",
+  "stop_reason": "model_finished"
+}

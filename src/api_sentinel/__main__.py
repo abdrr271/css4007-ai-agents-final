@@ -24,6 +24,7 @@ def main() -> int:
     workflow.add_argument("--max-tool-calls", type=int, default=24)
     workflow.add_argument("--state-dir", type=Path, default=Path(".private/runs"))
     for command in (agent, workflow):
+        command.add_argument("--report-dir", type=Path, help="Save verified JSON and Markdown in a new run folder.")
         command.add_argument("--max-seconds", type=int, default=180, help="Run deadline in seconds (1-600).")
         command.add_argument("--max-tokens", type=int, default=100_000,
                              help="Stop at this cumulative reported usage (1-250000).")
@@ -55,6 +56,10 @@ def main() -> int:
                                max_retries=args.max_retries,
                                planning=args.command == "workflow",
                                state_dir=getattr(args, "state_dir", None))
+            if args.report_dir and result.report:
+                from .reporting import export_report
+                folder = export_report(result, args.report_dir)
+                print(f"Report saved in {folder}", file=sys.stderr)
         elif args.command == "inspect":
             from .openapi import parse_openapi
             result = parse_openapi(args.file)

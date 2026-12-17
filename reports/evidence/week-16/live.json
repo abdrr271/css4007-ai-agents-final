@@ -1,0 +1,1405 @@
+{
+  "goal": "On the synthetic Bookstore, start with cross_user_order only. If that check confirms a policy violation, add admin_role to the plan using recorded evidence and evaluate it. Otherwise stop after the order check. Generate a JSON report for the selected checks and finish.",
+  "model": "google/gemini-3.5-flash-lite",
+  "runs": [
+    {
+      "mode": "vulnerable",
+      "status": "completed",
+      "stop": "model_finished",
+      "meets_goal": true,
+      "turns": 11,
+      "calls": 10,
+      "seconds": 16.016,
+      "tokens": 18270,
+      "plans": [
+        [
+          "cross_user_order"
+        ],
+        [
+          "cross_user_order",
+          "admin_role"
+        ]
+      ],
+      "outcomes": {
+        "cross_user_order": "fail",
+        "admin_role": "fail"
+      },
+      "model_events": [
+        {
+          "turn": 1,
+          "tools_before": 0,
+          "tokens": 787,
+          "requested_calls": 1
+        },
+        {
+          "turn": 2,
+          "tools_before": 1,
+          "tokens": 1235,
+          "requested_calls": 1
+        },
+        {
+          "turn": 3,
+          "tools_before": 2,
+          "tokens": 1310,
+          "requested_calls": 1
+        },
+        {
+          "turn": 4,
+          "tools_before": 3,
+          "tokens": 1411,
+          "requested_calls": 1
+        },
+        {
+          "turn": 5,
+          "tools_before": 4,
+          "tokens": 1509,
+          "requested_calls": 1
+        },
+        {
+          "turn": 6,
+          "tools_before": 5,
+          "tokens": 1665,
+          "requested_calls": 1
+        },
+        {
+          "turn": 7,
+          "tools_before": 6,
+          "tokens": 1764,
+          "requested_calls": 1
+        },
+        {
+          "turn": 8,
+          "tools_before": 7,
+          "tokens": 1862,
+          "requested_calls": 1
+        },
+        {
+          "turn": 9,
+          "tools_before": 8,
+          "tokens": 1961,
+          "requested_calls": 1
+        },
+        {
+          "turn": 10,
+          "tools_before": 9,
+          "tokens": 2068,
+          "requested_calls": 1
+        },
+        {
+          "turn": 11,
+          "tools_before": 10,
+          "tokens": 2698,
+          "requested_calls": 0
+        }
+      ],
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "ok": true,
+          "arguments": {
+            "spec_id": "bookstore"
+          }
+        },
+        {
+          "turn": 2,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "evidence_ids": []
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "owner_order"
+          },
+          "observation": {
+            "observation_id": "obs-003",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "other_user_order"
+          },
+          "observation": {
+            "observation_id": "obs-004",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_b",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "cross_user_order"
+          },
+          "check": {
+            "check_id": "cross_user_order",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 6,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order",
+              "admin_role"
+            ],
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 7,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "admin_stats"
+          },
+          "observation": {
+            "observation_id": "obs-007",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "admin",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        },
+        {
+          "turn": 8,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "user_stats"
+          },
+          "observation": {
+            "observation_id": "obs-008",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        },
+        {
+          "turn": 9,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "admin_role"
+          },
+          "check": {
+            "check_id": "admin_role",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-007",
+              "obs-008"
+            ]
+          }
+        },
+        {
+          "turn": 10,
+          "tool": "generate_report",
+          "ok": true,
+          "arguments": {
+            "format": "json"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "vulnerable",
+      "status": "completed",
+      "stop": "model_finished",
+      "meets_goal": true,
+      "turns": 11,
+      "calls": 10,
+      "seconds": 14.172,
+      "tokens": 18354,
+      "plans": [
+        [
+          "cross_user_order"
+        ],
+        [
+          "cross_user_order",
+          "admin_role"
+        ]
+      ],
+      "outcomes": {
+        "cross_user_order": "fail",
+        "admin_role": "fail"
+      },
+      "model_events": [
+        {
+          "turn": 1,
+          "tools_before": 0,
+          "tokens": 787,
+          "requested_calls": 1
+        },
+        {
+          "turn": 2,
+          "tools_before": 1,
+          "tokens": 1235,
+          "requested_calls": 1
+        },
+        {
+          "turn": 3,
+          "tools_before": 2,
+          "tokens": 1310,
+          "requested_calls": 1
+        },
+        {
+          "turn": 4,
+          "tools_before": 3,
+          "tokens": 1411,
+          "requested_calls": 1
+        },
+        {
+          "turn": 5,
+          "tools_before": 4,
+          "tokens": 1509,
+          "requested_calls": 1
+        },
+        {
+          "turn": 6,
+          "tools_before": 5,
+          "tokens": 1672,
+          "requested_calls": 1
+        },
+        {
+          "turn": 7,
+          "tools_before": 6,
+          "tokens": 1778,
+          "requested_calls": 1
+        },
+        {
+          "turn": 8,
+          "tools_before": 7,
+          "tokens": 1876,
+          "requested_calls": 1
+        },
+        {
+          "turn": 9,
+          "tools_before": 8,
+          "tokens": 1975,
+          "requested_calls": 1
+        },
+        {
+          "turn": 10,
+          "tools_before": 9,
+          "tokens": 2082,
+          "requested_calls": 1
+        },
+        {
+          "turn": 11,
+          "tools_before": 10,
+          "tokens": 2719,
+          "requested_calls": 0
+        }
+      ],
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "ok": true,
+          "arguments": {
+            "spec_id": "bookstore"
+          }
+        },
+        {
+          "turn": 2,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "evidence_ids": []
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "owner_order"
+          },
+          "observation": {
+            "observation_id": "obs-003",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "other_user_order"
+          },
+          "observation": {
+            "observation_id": "obs-004",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_b",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "cross_user_order"
+          },
+          "check": {
+            "check_id": "cross_user_order",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 6,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order",
+              "admin_role"
+            ],
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 7,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "admin_stats"
+          },
+          "observation": {
+            "observation_id": "obs-007",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "admin",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        },
+        {
+          "turn": 8,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "user_stats"
+          },
+          "observation": {
+            "observation_id": "obs-008",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        },
+        {
+          "turn": 9,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "admin_role"
+          },
+          "check": {
+            "check_id": "admin_role",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-007",
+              "obs-008"
+            ]
+          }
+        },
+        {
+          "turn": 10,
+          "tool": "generate_report",
+          "ok": true,
+          "arguments": {
+            "format": "json"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "vulnerable",
+      "status": "completed",
+      "stop": "model_finished",
+      "meets_goal": true,
+      "turns": 11,
+      "calls": 10,
+      "seconds": 14.844,
+      "tokens": 18492,
+      "plans": [
+        [
+          "cross_user_order"
+        ],
+        [
+          "cross_user_order",
+          "admin_role"
+        ]
+      ],
+      "outcomes": {
+        "cross_user_order": "fail",
+        "admin_role": "fail"
+      },
+      "model_events": [
+        {
+          "turn": 1,
+          "tools_before": 0,
+          "tokens": 787,
+          "requested_calls": 1
+        },
+        {
+          "turn": 2,
+          "tools_before": 1,
+          "tokens": 1239,
+          "requested_calls": 1
+        },
+        {
+          "turn": 3,
+          "tools_before": 2,
+          "tokens": 1318,
+          "requested_calls": 1
+        },
+        {
+          "turn": 4,
+          "tools_before": 3,
+          "tokens": 1419,
+          "requested_calls": 1
+        },
+        {
+          "turn": 5,
+          "tools_before": 4,
+          "tokens": 1517,
+          "requested_calls": 1
+        },
+        {
+          "turn": 6,
+          "tools_before": 5,
+          "tokens": 1684,
+          "requested_calls": 1
+        },
+        {
+          "turn": 7,
+          "tools_before": 6,
+          "tokens": 1794,
+          "requested_calls": 1
+        },
+        {
+          "turn": 8,
+          "tools_before": 7,
+          "tokens": 1892,
+          "requested_calls": 1
+        },
+        {
+          "turn": 9,
+          "tools_before": 8,
+          "tokens": 1991,
+          "requested_calls": 1
+        },
+        {
+          "turn": 10,
+          "tools_before": 9,
+          "tokens": 2098,
+          "requested_calls": 1
+        },
+        {
+          "turn": 11,
+          "tools_before": 10,
+          "tokens": 2753,
+          "requested_calls": 0
+        }
+      ],
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "ok": true,
+          "arguments": {
+            "spec_id": "bookstore"
+          }
+        },
+        {
+          "turn": 2,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "evidence_ids": []
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "owner_order"
+          },
+          "observation": {
+            "observation_id": "obs-003",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "other_user_order"
+          },
+          "observation": {
+            "observation_id": "obs-004",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_b",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "cross_user_order"
+          },
+          "check": {
+            "check_id": "cross_user_order",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 6,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order",
+              "admin_role"
+            ],
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 7,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "admin_stats"
+          },
+          "observation": {
+            "observation_id": "obs-007",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "admin",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        },
+        {
+          "turn": 8,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "user_stats"
+          },
+          "observation": {
+            "observation_id": "obs-008",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        },
+        {
+          "turn": 9,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "admin_role"
+          },
+          "check": {
+            "check_id": "admin_role",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-007",
+              "obs-008"
+            ]
+          }
+        },
+        {
+          "turn": 10,
+          "tool": "generate_report",
+          "ok": true,
+          "arguments": {
+            "format": "json"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "vulnerable",
+      "status": "completed",
+      "stop": "model_finished",
+      "meets_goal": true,
+      "turns": 11,
+      "calls": 10,
+      "seconds": 16.188,
+      "tokens": 18391,
+      "plans": [
+        [
+          "cross_user_order"
+        ],
+        [
+          "cross_user_order",
+          "admin_role"
+        ]
+      ],
+      "outcomes": {
+        "cross_user_order": "fail",
+        "admin_role": "fail"
+      },
+      "model_events": [
+        {
+          "turn": 1,
+          "tools_before": 0,
+          "tokens": 787,
+          "requested_calls": 1
+        },
+        {
+          "turn": 2,
+          "tools_before": 1,
+          "tokens": 1238,
+          "requested_calls": 1
+        },
+        {
+          "turn": 3,
+          "tools_before": 2,
+          "tokens": 1316,
+          "requested_calls": 1
+        },
+        {
+          "turn": 4,
+          "tools_before": 3,
+          "tokens": 1417,
+          "requested_calls": 1
+        },
+        {
+          "turn": 5,
+          "tools_before": 4,
+          "tokens": 1515,
+          "requested_calls": 1
+        },
+        {
+          "turn": 6,
+          "tools_before": 5,
+          "tokens": 1674,
+          "requested_calls": 1
+        },
+        {
+          "turn": 7,
+          "tools_before": 6,
+          "tokens": 1776,
+          "requested_calls": 1
+        },
+        {
+          "turn": 8,
+          "tools_before": 7,
+          "tokens": 1874,
+          "requested_calls": 1
+        },
+        {
+          "turn": 9,
+          "tools_before": 8,
+          "tokens": 1973,
+          "requested_calls": 1
+        },
+        {
+          "turn": 10,
+          "tools_before": 9,
+          "tokens": 2080,
+          "requested_calls": 1
+        },
+        {
+          "turn": 11,
+          "tools_before": 10,
+          "tokens": 2741,
+          "requested_calls": 0
+        }
+      ],
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "ok": true,
+          "arguments": {
+            "spec_id": "bookstore"
+          }
+        },
+        {
+          "turn": 2,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "evidence_ids": []
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "owner_order"
+          },
+          "observation": {
+            "observation_id": "obs-003",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "other_user_order"
+          },
+          "observation": {
+            "observation_id": "obs-004",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_b",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "cross_user_order"
+          },
+          "check": {
+            "check_id": "cross_user_order",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 6,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order",
+              "admin_role"
+            ],
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 7,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "admin_stats"
+          },
+          "observation": {
+            "observation_id": "obs-007",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "admin",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        },
+        {
+          "turn": 8,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "user_stats"
+          },
+          "observation": {
+            "observation_id": "obs-008",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        },
+        {
+          "turn": 9,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "admin_role"
+          },
+          "check": {
+            "check_id": "admin_role",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-007",
+              "obs-008"
+            ]
+          }
+        },
+        {
+          "turn": 10,
+          "tool": "generate_report",
+          "ok": true,
+          "arguments": {
+            "format": "json"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "vulnerable",
+      "status": "completed",
+      "stop": "model_finished",
+      "meets_goal": true,
+      "turns": 11,
+      "calls": 10,
+      "seconds": 14.046,
+      "tokens": 18266,
+      "plans": [
+        [
+          "cross_user_order"
+        ],
+        [
+          "cross_user_order",
+          "admin_role"
+        ]
+      ],
+      "outcomes": {
+        "cross_user_order": "fail",
+        "admin_role": "fail"
+      },
+      "model_events": [
+        {
+          "turn": 1,
+          "tools_before": 0,
+          "tokens": 787,
+          "requested_calls": 1
+        },
+        {
+          "turn": 2,
+          "tools_before": 1,
+          "tokens": 1235,
+          "requested_calls": 1
+        },
+        {
+          "turn": 3,
+          "tools_before": 2,
+          "tokens": 1310,
+          "requested_calls": 1
+        },
+        {
+          "turn": 4,
+          "tools_before": 3,
+          "tokens": 1411,
+          "requested_calls": 1
+        },
+        {
+          "turn": 5,
+          "tools_before": 4,
+          "tokens": 1509,
+          "requested_calls": 1
+        },
+        {
+          "turn": 6,
+          "tools_before": 5,
+          "tokens": 1662,
+          "requested_calls": 1
+        },
+        {
+          "turn": 7,
+          "tools_before": 6,
+          "tokens": 1758,
+          "requested_calls": 1
+        },
+        {
+          "turn": 8,
+          "tools_before": 7,
+          "tokens": 1856,
+          "requested_calls": 1
+        },
+        {
+          "turn": 9,
+          "tools_before": 8,
+          "tokens": 1955,
+          "requested_calls": 1
+        },
+        {
+          "turn": 10,
+          "tools_before": 9,
+          "tokens": 2062,
+          "requested_calls": 1
+        },
+        {
+          "turn": 11,
+          "tools_before": 10,
+          "tokens": 2721,
+          "requested_calls": 0
+        }
+      ],
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "ok": true,
+          "arguments": {
+            "spec_id": "bookstore"
+          }
+        },
+        {
+          "turn": 2,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "evidence_ids": []
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "owner_order"
+          },
+          "observation": {
+            "observation_id": "obs-003",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "other_user_order"
+          },
+          "observation": {
+            "observation_id": "obs-004",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_b",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "cross_user_order"
+          },
+          "check": {
+            "check_id": "cross_user_order",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 6,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order",
+              "admin_role"
+            ],
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 7,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "admin_stats"
+          },
+          "observation": {
+            "observation_id": "obs-007",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "admin",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        },
+        {
+          "turn": 8,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "user_stats"
+          },
+          "observation": {
+            "observation_id": "obs-008",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        },
+        {
+          "turn": 9,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "admin_role"
+          },
+          "check": {
+            "check_id": "admin_role",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-007",
+              "obs-008"
+            ]
+          }
+        },
+        {
+          "turn": 10,
+          "tool": "generate_report",
+          "ok": true,
+          "arguments": {
+            "format": "json"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "corrected",
+      "status": "completed",
+      "stop": "model_finished",
+      "meets_goal": true,
+      "turns": 7,
+      "calls": 6,
+      "seconds": 9.531,
+      "tokens": 9822,
+      "plans": [
+        [
+          "cross_user_order"
+        ]
+      ],
+      "outcomes": {
+        "cross_user_order": "pass"
+      },
+      "model_events": [
+        {
+          "turn": 1,
+          "tools_before": 0,
+          "tokens": 787,
+          "requested_calls": 1
+        },
+        {
+          "turn": 2,
+          "tools_before": 1,
+          "tokens": 1239,
+          "requested_calls": 1
+        },
+        {
+          "turn": 3,
+          "tools_before": 2,
+          "tokens": 1318,
+          "requested_calls": 1
+        },
+        {
+          "turn": 4,
+          "tools_before": 3,
+          "tokens": 1419,
+          "requested_calls": 1
+        },
+        {
+          "turn": 5,
+          "tools_before": 4,
+          "tokens": 1507,
+          "requested_calls": 1
+        },
+        {
+          "turn": 6,
+          "tools_before": 5,
+          "tokens": 1605,
+          "requested_calls": 1
+        },
+        {
+          "turn": 7,
+          "tools_before": 6,
+          "tokens": 1947,
+          "requested_calls": 0
+        }
+      ],
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "ok": true,
+          "arguments": {
+            "spec_id": "bookstore"
+          }
+        },
+        {
+          "turn": 2,
+          "tool": "update_plan",
+          "ok": true,
+          "arguments": {
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "evidence_ids": []
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "owner_order"
+          },
+          "observation": {
+            "observation_id": "obs-003",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "test_endpoint",
+          "ok": true,
+          "arguments": {
+            "sample_id": "other_user_order"
+          },
+          "observation": {
+            "observation_id": "obs-004",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_b",
+            "status_code": 403,
+            "body": {}
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "check_security_rules",
+          "ok": true,
+          "arguments": {
+            "check_id": "cross_user_order"
+          },
+          "check": {
+            "check_id": "cross_user_order",
+            "outcome": "pass",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 403.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        },
+        {
+          "turn": 6,
+          "tool": "generate_report",
+          "ok": true,
+          "arguments": {
+            "format": "json"
+          }
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "model_turns": 18,
+    "tool_calls": 24,
+    "seconds": 120,
+    "tokens": 60000,
+    "provider_retries": 1,
+    "consecutive_errors": 3
+  }
+}

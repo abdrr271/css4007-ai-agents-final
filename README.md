@@ -1,9 +1,13 @@
 # API Sentinel
 
-Week 15 adds time and token limits, bounded retries, and safer execution traces
-to the Bookstore agent. The application validates each action and keeps free-form
-API content out of model inputs. The planned workflow saves progress after each
-action and records why it stopped. All checks use the bundled synthetic Bookstore.
+Week 16 evaluates the agent on the bundled synthetic Bookstore. Five repeated
+live runs triggered an evidence-based follow-up. The corrected control stopped
+after the first check. The workflow rechecks evidence before issuing a report
+and can save matching Markdown and JSON files with `--report-dir`.
+
+Start with the [evaluation report](reports/evaluation-report.md),
+[reproduction guide](docs/week-16.md), [Week 16 progress](reports/week-16.md)
+and [TRIDENT presentation](reports/TRIDENT.pptx).
 
 See the [guardrail guide](docs/week-15.md), [test results](reports/evidence/week-15-guardrails.json)
 and [Week 15 report](reports/week-15.md).
