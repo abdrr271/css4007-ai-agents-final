@@ -25,6 +25,51 @@ def describe_finding(check, evidence):
             "evidence_ids": list(check["evidence_ids"])}
 
 
+def workflow_summary(run):
+    """Render recorded actions separately from the current verified assessment."""
+    lines = [f"API Sentinel | Synthetic Bookstore | {run.mode}", "", "Turn  Tool                  Result"]
+    for event in run.trace:
+        tool, output = event["tool"], event["output"]
+        result = output.get("result", {})
+        if not output["ok"]:
+            detail = "ERROR - " + output["error"]
+        elif tool == "parse_openapi":
+            detail = f"{len(result['inventory']['operations'])} registered operations"
+        elif tool == "update_plan":
+            detail = f"v{result['version']} " + ", ".join(result["check_ids"])
+            if result["evidence_ids"]:
+                detail += " using " + ", ".join(result["evidence_ids"])
+        elif tool == "test_endpoint":
+            detail = (f"{event['arguments']['sample_id']} HTTP {result['status_code']} "
+                      f"({result['observation_id']})")
+        elif tool == "check_security_rules":
+            detail = (f"{result['check_id']} {result['outcome']} "
+                      f"({', '.join(result['evidence_ids'])})")
+        else:
+            detail = f"{len(result['checks'])} checks recorded"
+        lines.append(f"{event['turn']:>4}  {tool:<22}{detail}")
+    lines.append("")
+    if run.report:
+        lines.append(f"Current report | {len(run.report['findings'])} policy violations")
+        for item in run.report["findings"]:
+            lines.append(f"  {item['category']} {item['severity']} | {item['check_id']} | "
+                         f"{item['method']} {item['path']}")
+        uncertain = [c["check_id"] for c in run.report["checks"] if c["outcome"] == "inconclusive"]
+        if uncertain:
+            lines.append("Inconclusive | " + ", ".join(uncertain))
+        lines.append("Untested | " + (", ".join(run.report["untested_checks"]) or "none"))
+    else:
+        lines.append("No current report. No assessment can be claimed.")
+    for event in run.model_events:
+        if "error" in event:
+            lines.append(f"Provider turn {event['turn']} | {event['error']}")
+    lines.extend([f"Status | {run.execution_status} | {run.stop_reason}",
+                  f"Usage | {run.model_turns} turns | {run.tool_calls} calls | "
+                  f"{run.total_tokens} tokens | {run.elapsed_seconds:.2f} s",
+                  f"Checkpoint | {run.checkpoint_path}"])
+    return "\n".join(lines)
+
+
 def markdown_report(data):
     lines = ["# API Sentinel Bookstore report", "", data["scope"], "",
              f"Fixture **{data['mode']}** under policy `{data['policy_id']}`.",

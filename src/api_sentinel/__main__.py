@@ -23,6 +23,8 @@ def main() -> int:
     workflow.add_argument("--max-turns", type=int, default=18)
     workflow.add_argument("--max-tool-calls", type=int, default=24)
     workflow.add_argument("--state-dir", type=Path, default=Path(".private/runs"))
+    workflow.add_argument("--summary", action="store_true",
+                          help="Show the action timeline and verified results instead of full JSON.")
     for command in (agent, workflow):
         command.add_argument("--report-dir", type=Path, help="Save verified JSON and Markdown in a new run folder.")
         command.add_argument("--max-seconds", type=int, default=180, help="Run deadline in seconds (1-600).")
@@ -81,7 +83,11 @@ def main() -> int:
     except SentinelError as exc:
         print(f"API Sentinel: {exc}", file=sys.stderr)
         return 1
-    print(result.model_dump_json(indent=2))
+    if args.command == "workflow" and args.summary:
+        from .reporting import workflow_summary
+        print(workflow_summary(result))
+    else:
+        print(result.model_dump_json(indent=2))
     if args.command == "agent" and result.stop_reason != "model_finished":
         return 1
     if args.command == "workflow" and result.execution_status not in {"completed", "answered"}:
