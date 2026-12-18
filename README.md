@@ -1,23 +1,100 @@
 # API Sentinel
 
-Week 16 evaluates the agent on the bundled synthetic Bookstore. Five repeated
-live runs triggered an evidence-based follow-up. The corrected control stopped
-after the first check. The workflow rechecks evidence before issuing a report
-and can save matching Markdown and JSON files with `--report-dir`.
+A Python agent that checks the access policy of a synthetic Bookstore. Give it a
+goal such as “Check the order first. If another user can read it, review the
+administrator role too.” The model chooses tools and revises its plan. The
+application verifies each finding against recorded observations.
 
-Start with the [evaluation report](reports/evaluation-report.md),
-[reproduction guide](docs/week-16.md), [Week 16 progress](reports/week-16.md)
-and [TRIDENT presentation](reports/TRIDENT.pptx).
+[Final report](reports/final-report.md) · [Live demonstration](docs/defense.md) ·
+[Evaluation](reports/evaluation-report.md) · [Project slides](reports/API-Sentinel.pptx) ·
+[Research presentation](reports/TRIDENT.pptx)
 
-See the [guardrail guide](docs/week-15.md), [test results](reports/evidence/week-15-guardrails.json)
-and [Week 15 report](reports/week-15.md).
+## Quick start
 
-See [installation and LLM setup](docs/setup.md), [Bookstore demo](docs/week-12.md),
-[LLM tools](docs/week-13.md), [planning and saved state](docs/week-14.md),
-[Week 14 progress](reports/week-14.md), and [research paper selection](reports/paper-selection.md).
+Use Python 3.12 and run these PowerShell commands in the repository root.
+Node 22 or newer runs the inherited course checks. The application runs in Python.
 
-The course's JavaScript files below remain instructor scaffolding; the application
-entry point is `python -m api_sentinel`, implemented in `src/api_sentinel/`.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip install --no-deps -e .
+$py = ".\.venv\Scripts\python.exe"
+& $py scripts/evaluate_fixture.py
+```
+
+On Linux or macOS use `.venv/bin/python`. The offline script exercises local
+tools using scripted decisions. Expected counts are four true positives, six
+true negatives and zero errors across ten labels. It requires no API key.
+
+## Run the autonomous workflow
+
+Follow [OpenRouter setup](docs/setup.md#configure-openrouter). Put your own key
+in the ignored local `.env`. Live inference sends the synthetic task and filtered
+results to the configured provider and may incur charges. Keep secrets and
+personal data out of prompts.
+
+```powershell
+$goal = "On the synthetic Bookstore, start with cross_user_order only. If that check confirms a policy violation, add admin_role to the plan using recorded evidence and evaluate it. Otherwise stop after the order check. Generate a JSON report for the selected checks and finish."
+& $py -m api_sentinel workflow $goal --mode vulnerable --summary --report-dir .private/reports
+& $py -m api_sentinel workflow $goal --mode corrected --summary --report-dir .private/reports
+```
+
+| What to look for | Vulnerable fixture | Corrected fixture |
+|---|---|---|
+| Valid owner baseline | HTTP 200 | HTTP 200 |
+| Other user | Same order returned | HTTP 403 |
+| Expected plan | Add `admin_role` citing the order observations | Finish after the order check |
+| Expected report | Two policy violations | One passing check, role untested |
+
+The model can take different paths. A check marked `fail` detected a policy
+violation. A workflow marked `completed` finished its selected checks and
+produced a current report. Partial and failed runs exit with a nonzero code.
+Read [two completed runs and a deliberate stop](reports/evidence/final/rehearsal.json) alongside the
+[example Markdown report](reports/evidence/week-16/report.md).
+
+Omit `--summary` for full JSON, including model commentary. The summary shows
+the action history and the current report separately. Checkpoints are private
+inspection files under `.private/runs/`. Each export gets a new folder with
+`report.json` and `report.md`. Only the operator can choose output directories.
+
+## Architecture and boundaries
+
+| Component | Responsibility |
+|---|---|
+| [Provider adapter](src/api_sentinel/client.py) | Validate OpenRouter responses, model tool calls and reported usage. |
+| [Agent loop](src/api_sentinel/agent.py) | Pass observations back to the model and enforce stopping conditions. |
+| [Planner](src/api_sentinel/planning.py) | Validate plan updates against evidence, derive progress and save checkpoints. |
+| [Tools](src/api_sentinel/tools.py) | Match the local specification to the policy, validate sample IDs and compare observations. |
+| [Reporting](src/api_sentinel/reporting.py) | Summarize the trace and export the verified assessment. |
+
+All API checks are predefined GET requests inside the [local FastAPI app](src/api_sentinel/bookstore.py).
+No separate server is required. The agent cannot select an external host,
+arbitrary path, credentials or write method. The separate `inspect` command
+reads a local specification without changing the workflow target. See the
+[guardrail guide](docs/week-15.md) for permissions, limits and recovery.
+
+## Verify the project
+
+```powershell
+& $py -m pytest -q
+npm test
+$env:REQUIRED_WEEK = "17"
+npm run validate
+```
+
+The [final test record](reports/evidence/final/tests.json) lists 165 passing
+Python cases. The ten Node tests cover course utilities. The [evaluation guide](docs/week-16.md)
+separates scripted tests from the five live trials and corrected control.
+These results apply only to the bundled fixture.
+
+## Course materials
+
+[Proposal](reports/proposal.md) · [Weekly reports](reports/) ·
+[Week 17](reports/week-17.md) · [Paper selection](reports/paper-selection.md) ·
+[AI assistance disclosure](reports/final-report.md#ai-assistance-disclosure)
+
+<details>
+<summary>Original CSS 4007 assignment, schedule and grading rules</summary>
 
 # AI Agents — Final Project
 
@@ -1050,3 +1127,5 @@ A-level projects add two further expectations:
 The objective is not to reward the largest application or the most complicated framework.
 
 The objective is to develop students who can design, implement, evaluate, and understand useful AI systems.
+
+</details>

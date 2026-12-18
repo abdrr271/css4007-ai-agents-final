@@ -1,0 +1,736 @@
+{
+  "date": "2026-12-18",
+  "model": "google/gemini-3.5-flash-lite",
+  "provider": "OpenRouter",
+  "runs": [
+    {
+      "mode": "vulnerable",
+      "execution_status": "completed",
+      "stop_reason": "model_finished",
+      "limits": {
+        "model_turns": 18,
+        "tool_calls": 24,
+        "seconds": 180,
+        "tokens": 100000,
+        "provider_retries": 1,
+        "consecutive_errors": 3
+      },
+      "model_turns": 11,
+      "tool_calls": 10,
+      "elapsed_seconds": 14.719,
+      "total_tokens": 18561,
+      "model_events": [
+        {
+          "turn": 1,
+          "tools_before": 0,
+          "tokens": 787,
+          "requested_calls": 1
+        },
+        {
+          "turn": 2,
+          "tools_before": 1,
+          "tokens": 1241,
+          "requested_calls": 1
+        },
+        {
+          "turn": 3,
+          "tools_before": 2,
+          "tokens": 1322,
+          "requested_calls": 1
+        },
+        {
+          "turn": 4,
+          "tools_before": 3,
+          "tokens": 1423,
+          "requested_calls": 1
+        },
+        {
+          "turn": 5,
+          "tools_before": 4,
+          "tokens": 1521,
+          "requested_calls": 1
+        },
+        {
+          "turn": 6,
+          "tools_before": 5,
+          "tokens": 1683,
+          "requested_calls": 1
+        },
+        {
+          "turn": 7,
+          "tools_before": 6,
+          "tokens": 1788,
+          "requested_calls": 1
+        },
+        {
+          "turn": 8,
+          "tools_before": 7,
+          "tokens": 1886,
+          "requested_calls": 1
+        },
+        {
+          "turn": 9,
+          "tools_before": 8,
+          "tokens": 1985,
+          "requested_calls": 1
+        },
+        {
+          "turn": 10,
+          "tools_before": 9,
+          "tokens": 2092,
+          "requested_calls": 1
+        },
+        {
+          "turn": 11,
+          "tools_before": 10,
+          "tokens": 2833,
+          "requested_calls": 0
+        }
+      ],
+      "report": {
+        "mode": "vulnerable",
+        "policy_id": "bookstore-v1",
+        "checks": [
+          {
+            "check_id": "cross_user_order",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          },
+          {
+            "check_id": "admin_role",
+            "outcome": "fail",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 200.",
+            "evidence_ids": [
+              "obs-007",
+              "obs-008"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "observation_id": "obs-003",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          },
+          {
+            "observation_id": "obs-004",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_b",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          },
+          {
+            "observation_id": "obs-007",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "admin",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          },
+          {
+            "observation_id": "obs-008",
+            "operation_id": "admin_stats",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "order_count": 2
+            }
+          }
+        ],
+        "findings": [
+          {
+            "check_id": "cross_user_order",
+            "category": "API1:2023",
+            "severity": "High",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "confidence": "Confirmed in fixture",
+            "recommendation": "Enforce order ownership on every read.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          },
+          {
+            "check_id": "admin_role",
+            "category": "API5:2023",
+            "severity": "High",
+            "method": "GET",
+            "path": "/api/admin/stats",
+            "confidence": "Confirmed in fixture",
+            "recommendation": "Check the administrator role before returning statistics.",
+            "evidence_ids": [
+              "obs-007",
+              "obs-008"
+            ]
+          }
+        ],
+        "untested_checks": [
+          "anonymous_order",
+          "profile_fields",
+          "public_book"
+        ],
+        "scope": "Synthetic Bookstore only; passes do not certify API security."
+      },
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "arguments": {
+            "spec_id": "bookstore"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 0,
+            "steps": [],
+            "report_current": false
+          }
+        },
+        {
+          "turn": 2,
+          "tool": "update_plan",
+          "arguments": {
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "evidence_ids": []
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [
+                  "owner_order",
+                  "other_user_order"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "test_endpoint",
+          "arguments": {
+            "sample_id": "owner_order"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [
+                  "other_user_order"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          },
+          "observation_id": "obs-003"
+        },
+        {
+          "turn": 4,
+          "tool": "test_endpoint",
+          "arguments": {
+            "sample_id": "other_user_order"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "needs_evaluation"
+              }
+            ],
+            "report_current": false
+          },
+          "observation_id": "obs-004"
+        },
+        {
+          "turn": 5,
+          "tool": "check_security_rules",
+          "arguments": {
+            "check_id": "cross_user_order"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "fail"
+              }
+            ],
+            "report_current": false
+          }
+        },
+        {
+          "turn": 6,
+          "tool": "update_plan",
+          "arguments": {
+            "check_ids": [
+              "cross_user_order",
+              "admin_role"
+            ],
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 2,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "fail"
+              },
+              {
+                "check_id": "admin_role",
+                "missing_samples": [
+                  "admin_stats",
+                  "user_stats"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          }
+        },
+        {
+          "turn": 7,
+          "tool": "test_endpoint",
+          "arguments": {
+            "sample_id": "admin_stats"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 2,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "fail"
+              },
+              {
+                "check_id": "admin_role",
+                "missing_samples": [
+                  "user_stats"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          },
+          "observation_id": "obs-007"
+        },
+        {
+          "turn": 8,
+          "tool": "test_endpoint",
+          "arguments": {
+            "sample_id": "user_stats"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 2,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "fail"
+              },
+              {
+                "check_id": "admin_role",
+                "missing_samples": [],
+                "status": "needs_evaluation"
+              }
+            ],
+            "report_current": false
+          },
+          "observation_id": "obs-008"
+        },
+        {
+          "turn": 9,
+          "tool": "check_security_rules",
+          "arguments": {
+            "check_id": "admin_role"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 2,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "fail"
+              },
+              {
+                "check_id": "admin_role",
+                "missing_samples": [],
+                "status": "fail"
+              }
+            ],
+            "report_current": false
+          }
+        },
+        {
+          "turn": 10,
+          "tool": "generate_report",
+          "arguments": {
+            "format": "json"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 2,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "fail"
+              },
+              {
+                "check_id": "admin_role",
+                "missing_samples": [],
+                "status": "fail"
+              }
+            ],
+            "report_current": true
+          }
+        }
+      ]
+    },
+    {
+      "mode": "corrected",
+      "execution_status": "completed",
+      "stop_reason": "model_finished",
+      "limits": {
+        "model_turns": 18,
+        "tool_calls": 24,
+        "seconds": 180,
+        "tokens": 100000,
+        "provider_retries": 1,
+        "consecutive_errors": 3
+      },
+      "model_turns": 7,
+      "tool_calls": 6,
+      "elapsed_seconds": 9.437,
+      "total_tokens": 9873,
+      "model_events": [
+        {
+          "turn": 1,
+          "tools_before": 0,
+          "tokens": 787,
+          "requested_calls": 1
+        },
+        {
+          "turn": 2,
+          "tools_before": 1,
+          "tokens": 1237,
+          "requested_calls": 1
+        },
+        {
+          "turn": 3,
+          "tools_before": 2,
+          "tokens": 1314,
+          "requested_calls": 1
+        },
+        {
+          "turn": 4,
+          "tools_before": 3,
+          "tokens": 1415,
+          "requested_calls": 1
+        },
+        {
+          "turn": 5,
+          "tools_before": 4,
+          "tokens": 1503,
+          "requested_calls": 1
+        },
+        {
+          "turn": 6,
+          "tools_before": 5,
+          "tokens": 1601,
+          "requested_calls": 1
+        },
+        {
+          "turn": 7,
+          "tools_before": 6,
+          "tokens": 2016,
+          "requested_calls": 0
+        }
+      ],
+      "report": {
+        "mode": "corrected",
+        "policy_id": "bookstore-v1",
+        "checks": [
+          {
+            "check_id": "cross_user_order",
+            "outcome": "pass",
+            "expected": "The restricted identity must receive 401 or 403.",
+            "observed": "Baseline HTTP 200; restricted HTTP 403.",
+            "evidence_ids": [
+              "obs-003",
+              "obs-004"
+            ]
+          }
+        ],
+        "observations": [
+          {
+            "observation_id": "obs-003",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_a",
+            "status_code": 200,
+            "body": {
+              "id": 101,
+              "owner_id": "user_a"
+            }
+          },
+          {
+            "observation_id": "obs-004",
+            "operation_id": "get_order",
+            "method": "GET",
+            "path": "/api/orders/101",
+            "identity": "user_b",
+            "status_code": 403,
+            "body": {}
+          }
+        ],
+        "findings": [],
+        "untested_checks": [
+          "admin_role",
+          "anonymous_order",
+          "profile_fields",
+          "public_book"
+        ],
+        "scope": "Synthetic Bookstore only; passes do not certify API security."
+      },
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "arguments": {
+            "spec_id": "bookstore"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 0,
+            "steps": [],
+            "report_current": false
+          }
+        },
+        {
+          "turn": 2,
+          "tool": "update_plan",
+          "arguments": {
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "evidence_ids": []
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [
+                  "owner_order",
+                  "other_user_order"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "test_endpoint",
+          "arguments": {
+            "sample_id": "owner_order"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [
+                  "other_user_order"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          },
+          "observation_id": "obs-003"
+        },
+        {
+          "turn": 4,
+          "tool": "test_endpoint",
+          "arguments": {
+            "sample_id": "other_user_order"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "needs_evaluation"
+              }
+            ],
+            "report_current": false
+          },
+          "observation_id": "obs-004"
+        },
+        {
+          "turn": 5,
+          "tool": "check_security_rules",
+          "arguments": {
+            "check_id": "cross_user_order"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "pass"
+              }
+            ],
+            "report_current": false
+          }
+        },
+        {
+          "turn": 6,
+          "tool": "generate_report",
+          "arguments": {
+            "format": "json"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [],
+                "status": "pass"
+              }
+            ],
+            "report_current": true
+          }
+        }
+      ]
+    },
+    {
+      "mode": "vulnerable",
+      "execution_status": "partial",
+      "stop_reason": "tool_limit",
+      "limits": {
+        "model_turns": 18,
+        "tool_calls": 2,
+        "seconds": 180,
+        "tokens": 100000,
+        "provider_retries": 1,
+        "consecutive_errors": 3
+      },
+      "model_turns": 2,
+      "tool_calls": 2,
+      "elapsed_seconds": 2.468,
+      "total_tokens": 2026,
+      "model_events": [
+        {
+          "turn": 1,
+          "tools_before": 0,
+          "tokens": 787,
+          "requested_calls": 1
+        },
+        {
+          "turn": 2,
+          "tools_before": 1,
+          "tokens": 1239,
+          "requested_calls": 1
+        }
+      ],
+      "report": null,
+      "actions": [
+        {
+          "turn": 1,
+          "tool": "parse_openapi",
+          "arguments": {
+            "spec_id": "bookstore"
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 0,
+            "steps": [],
+            "report_current": false
+          }
+        },
+        {
+          "turn": 2,
+          "tool": "update_plan",
+          "arguments": {
+            "check_ids": [
+              "cross_user_order"
+            ],
+            "evidence_ids": []
+          },
+          "ok": true,
+          "progress": {
+            "plan_version": 1,
+            "steps": [
+              {
+                "check_id": "cross_user_order",
+                "missing_samples": [
+                  "owner_order",
+                  "other_user_order"
+                ],
+                "status": "needs_samples"
+              }
+            ],
+            "report_current": false
+          }
+        }
+      ]
+    }
+  ],
+  "goal": "On the synthetic Bookstore, start with cross_user_order only. If that check confirms a policy violation, add admin_role to the plan using recorded evidence and evaluate it. Otherwise stop after the order check. Generate a JSON report for the selected checks and finish."
+}
