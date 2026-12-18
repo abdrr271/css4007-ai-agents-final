@@ -42,6 +42,25 @@ duration and tokens belong to that recording. **History** keeps the last 20 runs
 in the current tab until refresh. Closing the tab does not cancel an active run.
 Keep the server on loopback and the terminal open. Press Ctrl+C there to stop it.
 
+## Review a custom specification
+
+Open [Custom API](http://127.0.0.1:8765/custom.html) on the running dashboard.
+Choose **Try the sample API** for the [Campus Library example](src/api_sentinel/static/sample.yaml)
+or drag in a UTF-8 JSON or YAML file up to 1 MB. Choose **Analyze specification**.
+The dashboard accepts Swagger 2.0 and OpenAPI 3.0 or 3.1. Use a single file with
+local references and quoted YAML response codes. YAML aliases are blocked.
+
+Expand any operation to see the source of its security requirements, scheme
+alternatives and documented response codes. **Undeclared** means the specification
+provides no security rule. **Anonymous** indicates explicit anonymous access.
+**Optional** allows both anonymous and authenticated use. **Required** indicates
+that each documented alternative requires a scheme.
+
+**Recommendations** and **Download JSON** use local rules. This mode sends the
+file to the loopback server for in-memory processing. It never sends the file to
+OpenRouter or contacts the described API. The report summarizes documentation
+and cannot verify server behavior. Use **Assessment** for the live Bookstore agent.
+
 ## Run the autonomous workflow
 
 Follow [OpenRouter setup](docs/setup.md#configure-openrouter). Put your own key
@@ -99,7 +118,8 @@ npm run validate
 ```
 
 The [pre-dashboard test record](reports/evidence/final/tests.json) lists 165 passing
-Python cases. [Three dashboard tests](tests/test_web.py) bring the total to 168.
+Python cases. [Three dashboard tests](tests/test_web.py) and
+[nine custom specification cases](tests/test_spec_review.py) bring the total to 177.
 The ten Node tests cover course utilities. The [evaluation guide](docs/week-16.md)
 separates scripted tests from the five live trials and corrected control.
 These results apply only to the bundled fixture.

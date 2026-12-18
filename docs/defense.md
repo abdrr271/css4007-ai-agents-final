@@ -50,6 +50,17 @@ Read the actual output. Model behavior may differ from the [recorded example](..
 
 ## 3–5 minutes · Architecture
 
+Optional demonstration after the live workflow: open **Custom API** and select
+**Try the sample API**. Expand the recommendations endpoint to show that it
+accepts either anonymous access or the member token. Compare it with the loans
+operation, which inherits the global token requirement. The **Recommendations**
+tab gives feedback about the document. No request goes to the described service.
+
+**По-русски** — Вкладка Custom API читает документацию локально. В примере
+Campus Library каталог открыт всем, а список выданных книг требует токен.
+Это правила из файла. Для демонстрации реальных действий модели я использую
+вкладку Assessment.
+
 **English** — OpenRouter connects the application to a language model. Python sends the goal and five tool definitions. The model proposes an action. The dispatcher checks the tool name, arguments, permissions and active plan. It returns a structured observation. The model uses that result to decide what comes next. The application saves progress and recomputes each check before exporting the report.
 
 **По-русски** — Через OpenRouter приложение обращается к языковой модели. Python передаёт ей цель и описания пяти инструментов. Модель выбирает действие, а приложение проверяет имя инструмента, параметры, разрешения и план. Результат возвращается модели для следующего решения. Перед сохранением отчёта Python повторно проверяет каждый вывод.

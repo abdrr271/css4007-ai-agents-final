@@ -10,11 +10,14 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
 from .agent import run_agent
 from .client import DEFAULT_MODEL, SentinelError
 from .reporting import markdown_report
+from .openapi import MAX_BYTES
+from .spec_review import review
 
 HOST = "127.0.0.1:8765"
 
@@ -85,10 +88,26 @@ def create_dashboard():
                     goal=recorded.get("goal", "Review the public book and generate a report."),
                     examples=examples)
 
-    @app.post("/run")
-    def start(body: Goal, request: Request):
+    def require_dashboard(request: Request):
         if request.headers.get("origin") != "http://" + HOST or request.headers.get("x-sentinel") != "1":
             raise HTTPException(403, "Use the local dashboard.")
+
+    @app.post("/review")
+    async def inspect_spec(request: Request, suffix: Literal[".json", ".yaml", ".yml"]):
+        require_dashboard(request)
+        data = bytearray()
+        async for chunk in request.stream():
+            if len(data) + len(chunk) > MAX_BYTES:
+                raise HTTPException(413, "The file exceeds 1 MB.")
+            data.extend(chunk)
+        try:
+            return await run_in_threadpool(review, bytes(data), suffix)
+        except SentinelError as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    @app.post("/run")
+    def start(body: Goal, request: Request):
+        require_dashboard(request)
         if not busy.acquire(blocking=False):
             raise HTTPException(409, "An assessment is already running.")
         events = Queue()

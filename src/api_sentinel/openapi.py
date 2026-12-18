@@ -78,10 +78,17 @@ def _resolve(value, document):
     return value
 
 
-def inventory_from_document(document: dict) -> ApiInventory:
+def inventory_from_document(document: dict, *, allow_swagger=False) -> ApiInventory:
     _check_tree(document)
     version = document.get("openapi", "") if isinstance(document, dict) else ""
-    if not isinstance(version, str) or not version.startswith(("3.0.", "3.1.")):
+    legacy = allow_swagger and isinstance(document, dict) and document.get("swagger") == "2.0"
+    if legacy:
+        if "openapi" in document:
+            raise SentinelError("Specify a single API version.")
+        version = "2.0"
+    elif not isinstance(version, str) or not version.startswith(("3.0.", "3.1.")):
+        if allow_swagger:
+            raise SentinelError("Use Swagger 2.0 or OpenAPI 3.0 / 3.1.")
         raise SentinelError("Only OpenAPI 3.0 and 3.1 are supported.")
     try:
         validate(document)
@@ -111,8 +118,10 @@ def inventory_from_document(document: dict) -> ApiInventory:
             ))
     return ApiInventory(
         title=document["info"]["title"], openapi_version=version,
-        operations=operations, schemas=document.get("components", {}).get("schemas", {}),
-        security_schemes=document.get("components", {}).get("securitySchemes", {}),
+        operations=operations,
+        schemas=document.get("definitions", {}) if legacy else document.get("components", {}).get("schemas", {}),
+        security_schemes=(document.get("securityDefinitions", {}) if legacy
+                          else document.get("components", {}).get("securitySchemes", {})),
         warnings=["Documentation is not proof of runtime access enforcement.",
                   "Server URLs are not used as scan targets. Schema references remain local references."],
     )
@@ -125,10 +134,19 @@ def parse_openapi(path: str | Path) -> ApiInventory:
     try:
         with path.open("rb") as stream:
             raw = stream.read(MAX_BYTES + 1)
+    except OSError:
+        raise SentinelError("Cannot read a valid UTF-8 JSON/YAML OpenAPI file.") from None
+    return inventory_from_document(load_document(raw, path.suffix.lower()))
+
+
+def load_document(raw: bytes, suffix: str):
+    if suffix not in {".json", ".yaml", ".yml"}:
+        raise SentinelError("Select a .json, .yaml or .yml file.")
+    try:
         if len(raw) > MAX_BYTES:
             raise SentinelError("OpenAPI file exceeds the 1 MB limit.")
         content = raw.decode("utf-8-sig")
-        if path.suffix.lower() == ".json":
+        if suffix == ".json":
             document = json.loads(content, object_pairs_hook=_unique_pairs)
         else:
             # Avoid alias expansion and cyclic YAML objects before constructing a tree.
@@ -137,4 +155,4 @@ def parse_openapi(path: str | Path) -> ApiInventory:
             document = yaml.load(content, Loader=UniqueSafeLoader)
     except (OSError, UnicodeError, ValueError, yaml.YAMLError, RecursionError):
         raise SentinelError("Cannot read a valid UTF-8 JSON/YAML OpenAPI file.") from None
-    return inventory_from_document(document)
+    return document

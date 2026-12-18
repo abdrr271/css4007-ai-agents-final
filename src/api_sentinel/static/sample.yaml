@@ -1,0 +1,44 @@
+openapi: 3.0.3
+info:
+  title: Campus Library
+  version: "1.0"
+components:
+  securitySchemes:
+    MemberToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Book:
+      type: object
+      properties:
+        title:
+          type: string
+security:
+  - MemberToken: []
+paths:
+  /catalog:
+    get:
+      security: []
+      responses:
+        "200":
+          description: Public catalog
+  /recommendations:
+    get:
+      security:
+        - {}
+        - MemberToken: []
+      responses:
+        "200":
+          description: Reading suggestions
+  /loans:
+    get:
+      responses:
+        "200":
+          description: Current loans
+        "401":
+          description: Member sign-in required
+  /reservations:
+    post:
+      responses:
+        "201":
+          description: Reservation created

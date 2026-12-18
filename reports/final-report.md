@@ -25,7 +25,10 @@ The main demonstration uses the same goal in both modes. In the first, a confirm
 The [local dashboard](../README.md#present-in-a-browser) streams the same workflow
 used by the CLI. A Chrome rehearsal confirmed live tool events, a completed
 two-finding assessment, corrected-mode replay, history and both download formats.
-The [dashboard tests](../tests/test_web.py) bring the passing Python suite to 168.
+The [dashboard tests](../tests/test_web.py) and [custom specification tests](../tests/test_spec_review.py)
+bring the passing Python suite to 177. The [Custom API page](../README.md#review-a-custom-specification)
+uses local rules to summarize uploaded Swagger and OpenAPI documents. It makes no
+requests to their servers and does not change the live agent's scope.
 The 165-case record below predates this interface.
 
 Start with the [quick start](../README.md#quick-start) for Python 3.12 and the pinned dependencies. The [defense guide](../docs/defense.md) contains copyable PowerShell commands. Node 22 or later runs the course utilities.

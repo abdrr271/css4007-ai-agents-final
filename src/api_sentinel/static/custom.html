@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Sentinel · Custom API analysis</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/custom.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<strong class="brand"><svg width="35" height="38" viewBox="0 0 36 40" aria-hidden="true"><path fill="#17221e" d="M18 1 34 7v13Q33 31 18 39 3 31 2 20V7Z"/><path fill="none" stroke="#bef569" stroke-width="3" d="m9 20 6 6 12-13"/></svg>API Sentinel</strong>
+<nav><a href="/">Assessment</a><a class="active" aria-current="page" href="/custom.html">Custom API</a></nav>
+<span class="local"><i></i>Local workspace</span>
+</div></header>
+<main class="wrap review">
+<div class="heading"><h1>Custom API analysis</h1><button id="save" class="outline" disabled>Download JSON ↓</button></div>
+<div class="grid">
+<section class="config">
+<div class="hero"><small>LOCAL REVIEW</small><h2>API specification</h2><small>Swagger 2.0 · OpenAPI 3.0 / 3.1</small></div>
+<div class="pad">
+<input id="file" type="file" accept=".json,.yaml,.yml" hidden>
+<button id="drop"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V3M6 9l6-6 6 6M3 15v6h18v-6"/></svg><strong id="filename">Drop a file or click to browse</strong><small>JSON or YAML · Up to 1 MB</small></button>
+<button id="analyze" disabled class="primary">Analyze specification</button>
+<button id="sample">Try the sample API →</button>
+<p id="error" role="alert"></p>
+<article><h3>Local processing</h3><p>The file stays on this computer. No OpenRouter calls, external requests or saved uploads.</p></article>
+<a href="/sample.yaml" download>Download sample YAML ↓</a>
+</div></section>
+<section class="output">
+<div class="outhead"><h2 id="title">Documentation review</h2><span id="status" role="status">Ready</span></div>
+<div id="context">Access rules and response documentation</div>
+<div class="metrics"><div>Operations<b id="total">—</b></div><div>Auth required<b id="required">—</b></div><div>Schemes<b id="schemes">—</b></div><div>Schemas<b id="schemas">—</b></div></div>
+<div class="tabs"><button id="ops" class="active">Operations</button><button id="notes">Recommendations</button></div>
+<div class="pad" id="list"></div>
+<div id="foot">Documentation only · Runtime behavior is unverified</div>
+</section></div></main></body></html>
