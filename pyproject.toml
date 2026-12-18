@@ -18,7 +18,7 @@ api-sentinel = "api_sentinel.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-api_sentinel = ["data/*.json"]
+api_sentinel = ["data/*.json", "static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

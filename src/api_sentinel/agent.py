@@ -45,7 +45,8 @@ class AgentRun(Record):
 
 def run_agent(goal: str, mode="corrected", *, max_turns=10, max_tool_calls=20,
               max_seconds=180, max_tokens=100_000, max_retries=1,
-              complete=None, planning=False, state_dir=None, clock=time.monotonic) -> AgentRun:
+              complete=None, planning=False, state_dir=None, clock=time.monotonic,
+              on_action=None) -> AgentRun:
     if not isinstance(goal, str) or not goal.strip() or len(goal) > 4000:
         raise SentinelError("Goal must contain 1-4000 non-blank characters.")
     goal = redact_text(goal.strip())
@@ -154,6 +155,8 @@ Do not claim a failed baseline confirms a vulnerability. Never invent evidence I
                              "content": json.dumps(output)})
             failures = 0 if output["ok"] else failures + 1
             checkpoint()
+            if on_action is not None:
+                on_action(session.events[-1])
             if clock() >= deadline:
                 reason = "time_limit"
                 break

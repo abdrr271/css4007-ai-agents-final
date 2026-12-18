@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Sentinel · Security workspace</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<strong class="brand"><svg width="35" height="38" viewBox="0 0 36 40" aria-hidden="true"><path fill="#17221e" d="M18 1 34 7v13Q33 31 18 39 3 31 2 20V7Z"/><path fill="none" stroke="#bef569" stroke-width="3" d="m9 20 6 6 12-13"/></svg>API Sentinel</strong>
+<nav><button id="workspace" class="active">Assessment</button><button id="history">History</button></nav>
+<span class="local"><i></i>Local workspace</span>
+</div></header>
+<main class="wrap">
+<div class="heading"><h1>API assessment</h1><button id="download" class="outline" disabled><span data-icon="download"></span>Download report</button></div>
+<div class="grid">
+<section class="config">
+<div class="hero"><canvas></canvas><div class="box" data-icon="book"></div><h2>Bookstore API</h2><small>REST &nbsp; / &nbsp; Synthetic fixture</small></div>
+<form>
+<label>Environment</label>
+<div class="toggle"><button type="button" id="vulnerable" class="active"><span data-icon="alert"></span>Vulnerable</button><button type="button" id="corrected"><span data-icon="shield"></span>Corrected</button></div>
+<label for="source">Execution mode</label>
+<select id="source"><option value="live">Live agent · OpenRouter</option><option value="replay">Replay · Offline recording</option></select>
+<label for="goal">Agent instructions</label>
+<textarea id="goal" maxlength="1500" required></textarea>
+<button class="primary" id="start" disabled><span data-icon="play"></span>Run assessment</button>
+<small id="hint"></small>
+</form></section>
+<section class="output">
+<div class="outhead"><h2 id="runTitle">Recorded run</h2><span id="status" role="status">Loading</span></div>
+<div id="context"></div>
+<div class="metrics"><div>Tool calls<b id="calls">—</b></div><div>Findings<b id="count">—</b></div><div>Duration<b id="time">—</b></div><div>Tokens<b id="tokens">—</b></div></div>
+<div class="tabs"><button id="trace" class="active"><span data-icon="pulse"></span>Execution trace</button><button id="results"><span data-icon="file"></span>Report</button></div>
+<div id="log"></div><div id="report" hidden></div>
+<div id="foot"></div>
+</section></div>
+</main>
+<dialog><div class="outhead"><h2 id="modalTitle"></h2><button id="close" aria-label="Close">×</button></div><div id="modal"></div></dialog>
+</body></html>

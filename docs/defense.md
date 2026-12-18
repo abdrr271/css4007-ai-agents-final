@@ -14,6 +14,14 @@ $goal = "On the synthetic Bookstore, start with cross_user_order only. If that c
 
 ## 0–3 minutes · Live demonstration
 
+For a visual demonstration, launch [the dashboard](../README.md#present-in-a-browser).
+Use **Live agent** with the prefilled instructions. Run the vulnerable fixture,
+expand **Revise assessment plan** and show the evidence IDs. Then select the
+corrected fixture and click **Run assessment** again. The example displayed on
+environment selection is a recording. Wait for **Live assessment** to finish.
+Use **History** to switch between completed runs. The terminal commands below
+perform the same task. Replay is only a backup for discussing prior results.
+
 **English** — I built API Sentinel to check whether a synthetic Bookstore follows its access policy. I will give it the same goal twice. Watch what the agent does after it compares the two order responses.
 
 **По-русски** — Я создал API Sentinel, чтобы проверить правила доступа в учебном книжном магазине. Дважды дам агенту одну задачу. Обратите внимание, какое решение он примет после сравнения двух ответов.

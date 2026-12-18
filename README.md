@@ -26,6 +26,22 @@ On Linux or macOS use `.venv/bin/python`. The offline script exercises local
 tools using scripted decisions. Expected counts are four true positives, six
 true negatives and zero errors across ten labels. It requires no API key.
 
+## Present in a browser
+
+After installation, double-click [start-dashboard.cmd](start-dashboard.cmd) on Windows.
+Alternatively run `python -m api_sentinel web` in the virtual environment from the
+repository root. Open [the local dashboard](http://127.0.0.1:8765).
+
+The initial trace is a recorded example. Select **Live agent** and click **Run assessment**
+for a new run with OpenRouter. Compare **Vulnerable** and **Corrected** using the same
+goal. Expand a step to see its tool arguments and evidence. Open **Report** for
+recommendations or **Download report** for JSON or Markdown.
+
+**Replay** uses the saved rehearsal and its fixed prompt offline. The displayed
+duration and tokens belong to that recording. **History** keeps the last 20 runs
+in the current tab until refresh. Closing the tab does not cancel an active run.
+Keep the server on loopback and the terminal open. Press Ctrl+C there to stop it.
+
 ## Run the autonomous workflow
 
 Follow [OpenRouter setup](docs/setup.md#configure-openrouter). Put your own key
@@ -82,8 +98,9 @@ $env:REQUIRED_WEEK = "17"
 npm run validate
 ```
 
-The [final test record](reports/evidence/final/tests.json) lists 165 passing
-Python cases. The ten Node tests cover course utilities. The [evaluation guide](docs/week-16.md)
+The [pre-dashboard test record](reports/evidence/final/tests.json) lists 165 passing
+Python cases. [Three dashboard tests](tests/test_web.py) bring the total to 168.
+The ten Node tests cover course utilities. The [evaluation guide](docs/week-16.md)
 separates scripted tests from the five live trials and corrected control.
 These results apply only to the bundled fixture.
 

@@ -5,7 +5,7 @@
 **API Sentinel** · CSS 4007 · Prepared on 18 December 2026
 
 - Fork [abdrr271/css4007-ai-agents-final](https://github.com/abdrr271/css4007-ai-agents-final)
-- Final code, tests, documentation, presentations and recorded results [`3694f77fcd86d679faad24a964ba7a15127a24c6`](https://github.com/abdrr271/css4007-ai-agents-final/commit/3694f77fcd86d679faad24a964ba7a15127a24c6)
+- Pre-dashboard release with presentations and recorded results [`3694f77fcd86d679faad24a964ba7a15127a24c6`](https://github.com/abdrr271/css4007-ai-agents-final/commit/3694f77fcd86d679faad24a964ba7a15127a24c6)
 - [Submission commit including both final reports](https://github.com/abdrr271/css4007-ai-agents-final/commits/main/reports/final-report.md)
 
 The submission hash is supplied separately with the fork URL. The command below prints the full hash of the commit containing this report. Embedding that hash in the same commit would change it.
@@ -21,6 +21,12 @@ The project targets [Level A](../A.md). A single language model selects tools, b
 The main demonstration uses the same goal in both modes. In the first, a confirmed order violation prompts an additional role check. In the second, the order policy holds and the agent omits the follow-up. A separate limited run shows how it stops. The [rehearsal](evidence/final/rehearsal.json) records these runs. The live course defense and instructor assessment are pending.
 
 ## Setup and Execution
+
+The [local dashboard](../README.md#present-in-a-browser) streams the same workflow
+used by the CLI. A Chrome rehearsal confirmed live tool events, a completed
+two-finding assessment, corrected-mode replay, history and both download formats.
+The [dashboard tests](../tests/test_web.py) bring the passing Python suite to 168.
+The 165-case record below predates this interface.
 
 Start with the [quick start](../README.md#quick-start) for Python 3.12 and the pinned dependencies. The [defense guide](../docs/defense.md) contains copyable PowerShell commands. Node 22 or later runs the course utilities.
 

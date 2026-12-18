@@ -10,6 +10,7 @@ from .client import SentinelError, request_intake
 def main() -> int:
     parser = argparse.ArgumentParser(description="API Sentinel: LLM intake and local Bookstore core demo.")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("web", help="Open the local dashboard at http://127.0.0.1:8765")
     intake = commands.add_parser("intake", help="Send a preliminary goal to the LLM.")
     intake.add_argument("goal", help="Use synthetic data, without secrets.")
     agent = commands.add_parser("agent", help="Let the LLM choose tools for the bundled Bookstore.")
@@ -48,7 +49,13 @@ def main() -> int:
     # Read only the explicitly chosen working directory, not arbitrary parent .env files.
     load_dotenv(Path.cwd() / ".env", override=False)
     try:
-        if args.command == "intake":
+        if args.command == "web":
+            import uvicorn
+            from .web import create_dashboard
+            uvicorn.run(create_dashboard(), host="127.0.0.1", port=8765, proxy_headers=False,
+                        access_log=False)
+            return 0
+        elif args.command == "intake":
             result = request_intake(args.goal)
         elif args.command in {"agent", "workflow"}:
             from .agent import run_agent
