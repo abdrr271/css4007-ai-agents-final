@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-21",
+  "tested_revision": "988796899ad8845dad6388c53983c45d3989c0fc",
+  "python_passed": 180,
+  "by_module": {
+    "tests.test_agent": 15,
+    "tests.test_bookstore": 16,
+    "tests.test_core": 10,
+    "tests.test_evaluation": 9,
+    "tests.test_guardrails": 31,
+    "tests.test_intake": 26,
+    "tests.test_openapi": 23,
+    "tests.test_planning": 16,
+    "tests.test_spec_review": 9,
+    "tests.test_summary": 5,
+    "tests.test_tools": 14,
+    "tests.test_web": 6
+  },
+  "starter_node_passed": 10,
+  "pip_check": "passed",
+  "fixture_counts": {
+    "TP": 4,
+    "FP": 0,
+    "FN": 0,
+    "TN": 6
+  },
+  "dashboard_tests": [
+    "test_recordings_and_dashboard_are_local",
+    "test_offline_replay_preserves_branch_and_evidence[vulnerable-expected0]",
+    "test_offline_replay_preserves_branch_and_evidence[corrected-expected1]",
+    "test_unconfigured_live_run_never_returns_recorded_findings",
+    "test_cross_origin_and_unapproved_inputs",
+    "test_streaming_run_uses_real_dispatcher_and_redacted_report"
+  ]
+}

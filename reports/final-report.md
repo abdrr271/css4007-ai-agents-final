@@ -2,10 +2,10 @@
 
 ## Fork URL and Final Commit Hash
 
-**API Sentinel** · CSS 4007 · Prepared on 18 December 2026
+**API Sentinel** · CSS 4007 · Updated on 21 December 2026
 
 - Fork [abdrr271/css4007-ai-agents-final](https://github.com/abdrr271/css4007-ai-agents-final)
-- Pre-dashboard release with presentations and recorded results [`3694f77fcd86d679faad24a964ba7a15127a24c6`](https://github.com/abdrr271/css4007-ai-agents-final/commit/3694f77fcd86d679faad24a964ba7a15127a24c6)
+- Tested application and dashboard revision [`988796899ad8845dad6388c53983c45d3989c0fc`](https://github.com/abdrr271/css4007-ai-agents-final/commit/988796899ad8845dad6388c53983c45d3989c0fc)
 - [Submission commit including both final reports](https://github.com/abdrr271/css4007-ai-agents-final/commits/main/reports/final-report.md)
 
 The submission hash is supplied separately with the fork URL. The command below prints the full hash of the commit containing this report. Embedding that hash in the same commit would change it.
@@ -26,7 +26,8 @@ The [local dashboard](../README.md#present-in-a-browser) streams the same workfl
 used by the CLI. A Chrome rehearsal confirmed live tool events, a completed
 two-finding assessment, corrected-mode replay, history and both download formats.
 The [dashboard tests](../tests/test_web.py) and [custom specification tests](../tests/test_spec_review.py)
-bring the passing Python suite to 177. The [Custom API page](../README.md#review-a-custom-specification)
+bring the [verified Python suite](evidence/final/week-17.json) to 180 cases as of 21 December.
+The [Custom API page](../README.md#review-a-custom-specification)
 uses local rules to summarize uploaded Swagger and OpenAPI documents. It makes no
 requests to their servers and does not change the live agent's scope.
 The 165-case record below predates this interface.

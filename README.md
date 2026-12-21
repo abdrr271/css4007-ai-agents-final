@@ -118,8 +118,9 @@ npm run validate
 ```
 
 The [pre-dashboard test record](reports/evidence/final/tests.json) lists 165 passing
-Python cases. [Three dashboard tests](tests/test_web.py) and
-[nine custom specification cases](tests/test_spec_review.py) bring the total to 177.
+Python cases. [Six dashboard tests](tests/test_web.py) and
+[nine custom specification cases](tests/test_spec_review.py) bring the
+[verified total to 180](reports/evidence/final/week-17.json).
 The ten Node tests cover course utilities. The [evaluation guide](docs/week-16.md)
 separates scripted tests from the five live trials and corrected control.
 These results apply only to the bundled fixture.
