@@ -11,6 +11,8 @@ coverage/
 .DS_Store
 Thumbs.db
 .private/
+/API-Sentinel-RU.mp4
+/API-Sentinel-RU.srt
 *.pem
 *.key
 *.egg-info/

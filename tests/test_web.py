@@ -1,4 +1,6 @@
 import json
+from pathlib import Path
+from shutil import copyfile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,6 +29,54 @@ def test_recordings_and_dashboard_are_local(browser, monkeypatch):
     assert browser.get("/").status_code == 200
     assert browser.get("/.env").status_code == 404
     assert browser.get("/", headers={"Host": "example.invalid"}).status_code == 403
+
+
+@pytest.mark.parametrize("mode, expected", [
+    ("vulnerable", {"cross_user_order": "fail", "admin_role": "fail"}),
+    ("corrected", {"cross_user_order": "pass"}),
+])
+def test_offline_replay_preserves_branch_and_evidence(browser, monkeypatch, mode, expected):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    config = browser.get("/config").json()
+    assert config["live"] is False
+    run = config["examples"][mode]
+    assert run["mode"] == mode and run["execution_status"] == "completed"
+    seen = set()
+    plans = []
+    outcomes = {}
+    for step in run["actions"]:
+        if step["tool"] == "test_endpoint":
+            seen.add(step["observation"]["observation_id"])
+        elif step["tool"] == "check_security_rules":
+            check = step["check"]
+            assert check["evidence_ids"] and set(check["evidence_ids"]) <= seen
+            outcomes[check["check_id"]] = check["outcome"]
+        elif step["tool"] == "update_plan":
+            if plans:
+                assert outcomes.get("cross_user_order") == "fail"
+                refs = step["arguments"]["evidence_ids"]
+                assert refs and set(refs) <= seen
+            plans.append(step["arguments"]["check_ids"])
+    assert plans == ([["cross_user_order"], list(expected)] if mode == "vulnerable"
+                     else [["cross_user_order"]])
+    assert outcomes == expected
+    assert {c["check_id"]: c["outcome"] for c in run["report"]["checks"]} == expected
+    assert all(ref in run["markdown"] for ref in seen)
+
+
+def test_unconfigured_live_run_never_returns_recorded_findings(browser, monkeypatch, tmp_path):
+    recording = Path("reports/evidence/final/rehearsal.json")
+    (tmp_path / recording).parent.mkdir(parents=True)
+    copyfile(recording, tmp_path / recording)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    assert browser.get("/config").json()["examples"]["corrected"]["report"]
+    response = browser.post("/run", json=GOAL, headers=HEADERS)
+    events = [json.loads(line) for line in response.iter_lines()]
+    assert len(events) == 1
+    end = events[0]["end"]
+    assert end["stop_reason"] == "model_error" and end["execution_status"] == "failed"
+    assert "report" not in end and "markdown" not in end
 
 
 def test_cross_origin_and_unapproved_inputs(browser):
